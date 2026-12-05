@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "bdm-terminal",
+      "runtimeExecutable": "/usr/bin/env",
+      "runtimeArgs": [
+        "TRADING_MODE=halted",
+        "TRADING_ENABLED=false",
+        "NEXT_PUBLIC_TRADING_ENABLED=false",
+        "npx", "next", "dev", "-p", "9020"
+      ],
+      "port": 9020
+    }
+  ]
+}

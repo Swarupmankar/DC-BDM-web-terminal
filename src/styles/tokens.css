@@ -1,0 +1,29 @@
+/* The client portal's canonical tokens are vendored unchanged. Keep that file
+   in sync with my.movement-markets/src/styles/mm/tokens.css. Terminal-only
+   aliases belong here so no second palette or type scale can override it. */
+@import './movement-portal-tokens.css';
+
+:root,
+[data-mm-theme],
+.dark {
+  --accent-ink: var(--mm-accent-text);
+  --accent-wash: var(--mm-accent-wash);
+  --mm-accent-hover: color-mix(in srgb, var(--mm-accent) 94%, white);
+  --mm-line: var(--mm-hairline);
+  --mm-line-soft: color-mix(in srgb, var(--mm-hairline) 55%, var(--mm-surface));
+  --mm-line-strong: color-mix(in srgb, var(--mm-hairline) 65%, var(--mm-ink-2));
+  --mm-control: var(--mm-ink);
+  --mm-control-hover: color-mix(in srgb, var(--mm-ink) 88%, var(--mm-surface));
+  --mm-control-ink: var(--mm-surface);
+  --mm-selected: var(--mm-surface-2);
+  --mm-pos-soft: hsl(var(--mm-pos-h) / .08);
+  --mm-neg-soft: hsl(var(--mm-neg-h) / .08);
+  --mm-warn: var(--mm-warning-text);
+  --mm-warn-soft: hsl(var(--mm-warning-h) / .12);
+  /* Solid execution buttons use the accessible light pair in both themes. */
+  --mm-buy: hsl(var(--mm-up-h));
+  --mm-sell: hsl(var(--mm-down-h));
+  --chart-bg: var(--mm-surface);
+  --mm-shadow-lift: var(--mm-shadow-lg);
+  --mm-shadow-toast: var(--mm-shadow-lg);
+}

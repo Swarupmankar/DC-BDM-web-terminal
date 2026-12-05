@@ -1,0 +1,29 @@
+# Runs the order-safety, session and proxy tests and a production build on every push and
+# pull request (WT-16). Vercel also runs `npm test` before each build (vercel.json), so a
+# failing test blocks the deploy even without this workflow.
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # next build also type-checks. Placeholder values only: nothing here reaches a real service.
+      - run: npm run build
+        env:
+          DEPLOY_ENV: development
+          TRADING_MODE: halted
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true

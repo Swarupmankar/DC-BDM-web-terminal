@@ -1,0 +1,11 @@
+# Store and check out text files with LF on every machine, so Windows editors never
+# turn a small change into a whole-file rewrite in the diff (NB-09).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.ttf binary
+# Third-party licence text kept byte-for-byte as shipped.
+public/fonts/*.txt -text
