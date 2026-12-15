@@ -68,7 +68,7 @@
 .market-star-hint { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mm-ink-3); }
 .market-star-hint svg { width: 13px; height: 13px; color: var(--accent-ink); }
 .market-star-hint strong { font-weight: 600; color: var(--mm-ink-2); }
-@media (min-width: 760px) { .terminal-guided .workspace-watchlist .market-search-wrap { display: none; } }
+@media (min-width: 1000px) { .terminal-guided .workspace-watchlist .market-search-wrap { display: none; } }
 
 /* ---------------------------------------------------------------- chart */
 .terminal-guided .workspace-chart .chart-overview { padding: 14px 16px 2px; }
@@ -197,7 +197,7 @@
 
 /* ---------------------------------------------------------------- account strip */
 .terminal-guided .guided-summary .health-chip { height: 28px; }
-@media (min-width: 760px) {
+@media (min-width: 1000px) {
   .terminal-guided .guided-summary { min-height: 46px; gap: 22px; }
   .terminal-guided .guided-summary dl > div:last-child { display: none; }
   .terminal-guided .guided-summary[data-expanded='true'] dl > div:last-child { display: flex; }
@@ -207,7 +207,7 @@
 
 /* ---------------------------------------------------------------- phone: one area at a time */
 .phone-nav, .phone-trade-bar { display: none; }
-@media (max-width: 759px) {
+@media (max-width: 999px) {
   .terminal-guided { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .terminal-guided .terminal-header .health-chip { display: inline-flex; }
   .terminal-guided .terminal-search.guided-search { display: none; }
@@ -269,7 +269,7 @@
 .terminal-guided .workspace-chart .instrument-heading.guided-heading { width: 100%; justify-content: space-between; }
 .terminal-guided .protect-row { grid-template-columns: 30px minmax(0, 1fr) 92px; }
 .terminal-guided .protect-text strong { white-space: nowrap; }
-@media (max-width: 759px) {
+@media (max-width: 999px) {
   .terminal-guided .terminal-header { flex-wrap: nowrap; gap: 8px; padding: 0 12px; min-height: 58px; height: 58px; }
   .terminal-guided .terminal-header .health-chip { display: none; }
   .terminal-guided .header-actions { margin-left: auto; gap: 6px; flex-wrap: nowrap; }
@@ -283,4 +283,29 @@
   .terminal-guided .guided-summary .feed-status { display: none; }
   .terminal-guided .guided-summary[data-expanded='true'] { flex-wrap: wrap; }
   .terminal-guided .guided-summary[data-expanded='true'] dl { flex-wrap: wrap; flex-basis: 100%; order: 3; }
+}
+
+/* ---------------------------------------------------------------- widths between phone and wide desktop */
+/* The search keeps its words and help stays in reach at every desktop width. */
+@media (min-width: 1000px) {
+  .terminal-guided .terminal-search.guided-search { width: auto; padding: 0 12px; justify-content: flex-start; background: var(--r6-field); border: 1px solid var(--r6-field-line); }
+  .terminal-guided .terminal-search.guided-search :is(span, kbd) { display: inline-flex; }
+  .terminal-guided .header-help { display: inline-flex; }
+}
+/* Laptops 1000-1179px: markets, chart and the trade panel side by side (the trade panel never hides). */
+@media (min-width: 1000px) and (max-width: 1179px) {
+  .terminal-guided .unified-workspace { --watch-width: 236px; --order-width: 312px; --activity-end: -2; grid-template-columns: var(--watch-width) minmax(0, 1fr) var(--order-width); }
+  .terminal-guided .unified-workspace > .workspace-watchlist { grid-row: 1 / 4; }
+  .terminal-guided .unified-workspace > .workspace-activity,
+  .terminal-guided .unified-workspace > .activity-divider { grid-column: 2 / -2; }
+  .terminal-guided .unified-workspace .workspace-ticket[data-floating] { position: static; width: auto; box-shadow: none; }
+  .terminal-guided .terminal-header .header-sound { display: none; }
+}
+@media (max-width: 1399px) { .terminal-guided .guided-summary dl > div:nth-child(5) { display: none; } }
+@media (max-width: 1199px) { .terminal-guided .guided-summary .feed-status { display: none; } }
+/* Below 1000px the terminal works like the phone: one area at a time with the bottom bar. */
+@media (max-width: 999px) {
+  .terminal-guided .unified-workspace { display: flex; flex-direction: column; gap: 8px; overflow: auto; }
+  .terminal-guided .unified-workspace > section { width: 100%; flex-shrink: 0; }
+  .terminal-guided .unified-workspace > .activity-divider { display: none; }
 }

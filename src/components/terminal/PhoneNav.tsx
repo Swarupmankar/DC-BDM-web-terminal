@@ -10,7 +10,7 @@ const TABS: readonly [WorkspacePanel, string, typeof ChartColumn][] = [
   ['markets', 'Markets', ChartColumn], ['chart', 'Chart', CandlestickChart], ['trade', 'Trade', ArrowLeftRight], ['activity', 'My trades', ListChecks],
 ];
 
-// Phones show one area at a time; this bar switches between them. Hidden from 760px up.
+// Phones show one area at a time; this bar switches between them. Hidden from 1000px up.
 export function PhoneNav() {
   const panel = useWorkspaceStore(s => s.panel);
   return <nav className="phone-nav" aria-label="Terminal sections">
