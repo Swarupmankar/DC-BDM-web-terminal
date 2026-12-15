@@ -317,7 +317,7 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             <ArrowRight />
           </a>
         )}
-        {practice && <p className="ticket-disclaimer">Simulated prices · no real money or market execution</p>}
+        {practice && <p className="ticket-disclaimer">Practice: simulated prices, no real money</p>}
       </div>
       </>}
       {!resultVisible && review && <OrderReview inline request={review} reference={review.orderType==='BUY'?quote?.ask:quote?.bid} contract={contract} practice={practice} account={u.tradingAccountNo || 'Not connected'} busy={locked} available={executable} error={error} notice={policy.reason || (!fresh ? 'Waiting for a fresh market quote.' : undefined)} onConfirm={()=>void place(review)} onClose={()=>{setReview(null);setError('');requestAnimationFrame(()=>document.getElementById('lot-volume')?.focus());}} />}

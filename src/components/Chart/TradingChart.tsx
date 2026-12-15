@@ -241,7 +241,7 @@ export function TradingChart() {
         if (!engine?.alive())
             return;
         const first = candles[0]?.time, last = candles.at(-1)?.time;
-        engine.series.setMarkers(w.showTrades ? positions.filter(o => o.status === 'OPEN').map(o => ({ id: o.id, time: (candleStart(FEED_TIMEFRAMES[tf], Date.parse(o.filledAt || o.createdAt)) / 1000) as import('lightweight-charts').UTCTimestamp, position: o.orderType === 'BUY' ? 'belowBar' as const : 'aboveBar' as const, color: o.orderType === 'BUY' ? '#16a773' : '#e05260', shape: o.orderType === 'BUY' ? 'arrowUp' as const : 'arrowDown' as const, text: o.id === selected?.id ? `${o.orderType} ${o.lotSize}` : '', size: 1 })).filter(m => first !== undefined && m.time >= first && m.time <= Math.max(last || 0, Math.floor(Date.now() / 1000))).sort((a, b) => a.time - b.time) : []);
+        engine.series.setMarkers(w.showTrades ? positions.filter(o => o.status === 'OPEN').map(o => ({ id: o.id, time: (candleStart(FEED_TIMEFRAMES[tf], Date.parse(o.filledAt || o.createdAt)) / 1000) as import('lightweight-charts').UTCTimestamp, position: o.orderType === 'BUY' ? 'belowBar' as const : 'aboveBar' as const, color: o.orderType === 'BUY' ? '#16a773' : '#e05260', shape: o.orderType === 'BUY' ? 'arrowUp' as const : 'arrowDown' as const, text: '', size: 1 })).filter(m => first !== undefined && m.time >= first && m.time <= Math.max(last || 0, Math.floor(Date.now() / 1000))).sort((a, b) => a.time - b.time) : []);
     }, [engine, positions, selected?.id, w.showTrades, tf, candles]);
     const missing = !preview && !historical.loading && !candles.length;
     // Background refetches (focus, reconnect) keep the chart on screen; only a first load or a failure with nothing to show covers it.

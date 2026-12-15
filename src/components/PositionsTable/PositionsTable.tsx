@@ -474,6 +474,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
           </div>
         ) : docked && tab !== "history" ? (
           <div className="trade-cards">
+            {records.length > 0 && <div className="trade-rows-head" aria-hidden="true"><span>{tab === "pending" ? "Order" : "Trade"}</span><span>{tab === "pending" ? "" : "Price now"}</span><span>Stop loss · take profit</span><span>{tab === "pending" ? "Price now" : "Profit / loss"}</span><span /></div>}
             {records.map((o) => {
               const pnl = pnlOf(o);
               const sending = awaitingMarketFill(o);
@@ -499,6 +500,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
                         : <><strong className={pnl > 0 ? "positive" : pnl < 0 ? "negative" : ""}>{sending ? "—" : money(pnl, true)}</strong>{o.priced === false && <small>not live</small>}</>}
                     </span>
                   </div>
+                  {!waiting && <span className="trade-card-now">{sending ? "—" : formatPrice(currentPrice(o), o.symbol)}</span>}
                   <p className="trade-card-protect">{protection}</p>
                   {sending ? <span className="row-working" role="status"><LoaderCircle className="spin" />Awaiting fill</span> : <div className="trade-card-actions">
                     <button className="button button-outline" aria-label={`Edit order ${o.id}`} title={waiting ? "Change the price or protection" : "Change stop loss and take profit"}
