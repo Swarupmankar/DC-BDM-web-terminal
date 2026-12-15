@@ -2,7 +2,9 @@ import type { TradeRequest } from './contracts';
 import { validateTrade, shiftPendingEntry } from './contracts';
 import type { PriceTick } from '../types/trading';
 export const PRACTICE_BALANCE = 10000;
-export const PRACTICE_CONTRACTS: Record<string, number> = { EURUSD: 100000, GBPUSD: 100000, AUDUSD: 100000, USDJPY: 100000, XAUUSD: 100, XAGUSD: 5000, BTCUSD: 1, ETHUSD: 1 };
+export const PRACTICE_CONTRACTS: Record<string, number> = { EURUSD: 100000, GBPUSD: 100000, AUDUSD: 100000, NZDUSD: 100000, USDJPY: 100000, USDCHF: 100000, USDCAD: 100000, XAUUSD: 100, XAGUSD: 5000, BTCUSD: 1, ETHUSD: 1, SOLUSD: 1, US30: 1, NAS100: 1, USOIL: 100 };
+// Pairs priced in another currency against the dollar (USDJPY, USDCHF, USDCAD): profit converts at the pair's own price.
+const usdBase = (symbol: string) => symbol.startsWith('USD');
 export type PracticeOrder = TradeRequest & {
     id: string;
     status: 'OPEN' | 'PENDING' | 'CLOSED' | 'CANCELLED' | 'REJECTED';
@@ -31,7 +33,7 @@ export function practicePnl(o: PracticeOrder, q?: PriceTick) {
         return o.pnl;
     const price = o.orderType === 'BUY' ? q.bid : q.ask;
     const raw = (price - o.openPrice) * (o.orderType === 'BUY' ? 1 : -1) * o.lotSize * PRACTICE_CONTRACTS[o.symbol];
-    return cents(o.symbol === 'USDJPY' ? raw / price : raw);
+    return cents(usdBase(o.symbol) ? raw / price : raw);
 }
 export function practiceMetrics(a: PracticeAccount, quotes: Quotes) {
     const open = a.orders.filter(o => o.status === 'OPEN');
@@ -40,7 +42,7 @@ export function practiceMetrics(a: PracticeAccount, quotes: Quotes) {
     const equity = cents(a.balance + floating);
     return { balance: a.balance, equity, margin, floating, freeMargin: cents(equity - margin), marginLevel: margin ? equity / margin * 100 : undefined };
 }
-function requiredMargin(o: TradeRequest, price: number) { return cents(o.lotSize * PRACTICE_CONTRACTS[o.symbol] * (o.symbol === 'USDJPY' ? 1 : price) / 100); }
+function requiredMargin(o: TradeRequest, price: number) { return cents(o.lotSize * PRACTICE_CONTRACTS[o.symbol] * (usdBase(o.symbol) ? 1 : price) / 100); }
 export function placePractice(a: PracticeAccount, request: TradeRequest, quotes: Quotes, now = Date.now()): PracticeAccount {
     const q = quotes[request.symbol];
     if (!validQuote(q, now))
@@ -244,5 +246,5 @@ export function pendingAtPrice(side: 'BUY' | 'SELL', price: number, reference: n
 }
 export function projectedPracticePnl(o: PracticeOrder, price: number) {
     const raw = (price - o.openPrice) * (o.orderType === 'BUY' ? 1 : -1) * o.lotSize * PRACTICE_CONTRACTS[o.symbol];
-    return cents(o.symbol === 'USDJPY' ? raw / price : raw);
+    return cents(usdBase(o.symbol) ? raw / price : raw);
 }

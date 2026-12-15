@@ -65,6 +65,13 @@ export const INSTRUMENTS: SymbolItem[] = [
     digits: 3,
     contractSize: 5000,
   },
+  { id: "USDCHF", symbol: "USDCHF", name: "US dollar / Swiss franc", category: "Forex", digits: 5, contractSize: 100000 },
+  { id: "USDCAD", symbol: "USDCAD", name: "US dollar / Canadian dollar", category: "Forex", digits: 5, contractSize: 100000 },
+  { id: "NZDUSD", symbol: "NZDUSD", name: "New Zealand dollar / US dollar", category: "Forex", digits: 5, contractSize: 100000 },
+  { id: "SOLUSD", symbol: "SOLUSD", name: "Solana / US dollar", category: "Crypto", digits: 2, contractSize: 1 },
+  { id: "US30", symbol: "US30", name: "Dow Jones 30", category: "Indices", digits: 1, contractSize: 1 },
+  { id: "NAS100", symbol: "NAS100", name: "Nasdaq 100", category: "Indices", digits: 1, contractSize: 1 },
+  { id: "USOIL", symbol: "USOIL", name: "US crude oil", category: "Energies", digits: 2, contractSize: 100 },
 ];
 export const instrument = (symbol: string) =>
   INSTRUMENTS.find((i) => i.symbol === symbol) ||
@@ -89,6 +96,13 @@ export const SAMPLE_QUOTES: Record<string, PriceTick> = Object.fromEntries(
     ["ETHUSD", 2643.72, 2644.38, 0.83],
     ["AUDUSD", 0.68324, 0.68338, 0.16],
     ["XAGUSD", 31.624, 31.652, 0.62],
+    ["USDCHF", 0.88412, 0.88426, -0.11],
+    ["USDCAD", 1.36214, 1.36229, 0.07],
+    ["NZDUSD", 0.61842, 0.61857, 0.21],
+    ["SOLUSD", 148.62, 148.84, 2.14],
+    ["US30", 42188.4, 42190.4, 0.36],
+    ["NAS100", 19874.2, 19875.6, 0.58],
+    ["USOIL", 71.42, 71.45, -0.64],
   ].map(([symbol, bid, ask, change24h]) => [
     symbol,
     { symbol, bid, ask, change24h },

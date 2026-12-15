@@ -179,3 +179,14 @@ test('history and retention follow exit time, including final exits of old posit
  assert.deepEqual(practiceHistory(trimHistory(a,2).orders).map(o=>o.id),['P1','P3']);
  assert.equal(Math.round(practiceHistory(a.orders).reduce((sum,o)=>sum+o.pnl,0)*100),Math.round((a.balance-10000)*100));
 });
+test('added practice markets trade: USD-base pairs convert to USD, indices and oil use their contract size',()=>{
+ const q={USDCHF:{symbol:'USDCHF',bid:0.9,ask:0.9001,timestamp:now},US30:{symbol:'US30',bid:42000,ask:42002,timestamp:now},USOIL:{symbol:'USOIL',bid:70,ask:70.03,timestamp:now}};
+ const chf=placePractice(newPracticeAccount(),{...buy,symbol:'USDCHF'},q,now);
+ assert.equal(chf.orders[0].margin,100);
+ // 0.1 lots × 100,000 × (0.91 − 0.9001) CHF, converted at 0.91.
+ assert.equal(practicePnl(chf.orders[0],{...q.USDCHF,bid:0.91,ask:0.9101}),108.79);
+ const dow=placePractice(newPracticeAccount(),{...buy,symbol:'US30',lotSize:1},q,now);
+ assert.equal(practicePnl(dow.orders[0],{...q.US30,bid:42102,ask:42104}),100);
+ const oil=placePractice(newPracticeAccount(),{...buy,symbol:'USOIL',lotSize:1},q,now);
+ assert.equal(practicePnl(oil.orders[0],{...q.USOIL,bid:71.03,ask:71.06}),100);
+});

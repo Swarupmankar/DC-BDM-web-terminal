@@ -18,6 +18,9 @@ interface Workspace {
   watchlistReveal: {symbol: string; revision: number} | null;
   revealWatchlist: (symbol: string) => void;
   practiceFavorites: string[];
+  /** The markets in the practice list, in order; anything from the practice catalogue can be added. */
+  practiceWatchlist: string[];
+  setPracticeWatchlist: (symbols: string[]) => void;
   setPracticeFavorites: (values:string[]) => void;
   instrumentPickerOpen: boolean;
   setInstrumentPickerOpen: (value:boolean) => void;
@@ -80,6 +83,8 @@ export const useWorkspaceStore = create<Workspace>()(
       watchlistReveal:null,
       revealWatchlist:symbol=>set(s=>({watchlistReveal:{symbol,revision:(s.watchlistReveal?.revision??0)+1},marketsOpen:true,focusChart:false,instrumentPickerOpen:false,panel:'markets'})),
       practiceFavorites:['XAUUSD','EURUSD','BTCUSD'],
+      practiceWatchlist:['XAUUSD','EURUSD','GBPUSD','USDJPY','BTCUSD','ETHUSD','AUDUSD','XAGUSD'],
+      setPracticeWatchlist:values=>set({practiceWatchlist:values}),
       setPracticeFavorites:values=>set({practiceFavorites:values}),
       instrumentPickerOpen:false,
       setInstrumentPickerOpen:value=>set({instrumentPickerOpen:value}),
@@ -158,11 +163,13 @@ export const useWorkspaceStore = create<Workspace>()(
           watchlistReveal: null,
           activityHeight: activityHeight(value.activityHeight ?? ACTIVITY_DEFAULT),
           practiceFavorites:Array.isArray(favorites)&&favorites.every(s=>typeof s==='string')?favorites:current.practiceFavorites,
+          practiceWatchlist:Array.isArray(value.practiceWatchlist)&&value.practiceWatchlist.every(s=>typeof s==='string')?value.practiceWatchlist:current.practiceWatchlist,
         };
       },
       partialize: (s) => ({
         density:s.density,
         practiceFavorites:s.practiceFavorites,
+        practiceWatchlist:s.practiceWatchlist,
         marketsOpen: s.marketsOpen,
         activityHeight: activityHeight(s.activityHeight),
         alerts: s.alerts,

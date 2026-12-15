@@ -196,8 +196,12 @@
 .xt-chart { grid-area: chart; position: relative; }
 .xt-trades { grid-area: trades; }
 .xt-side { grid-area: side; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
-.xt-order { flex: 0 1 auto; display: flex; flex-direction: column; }
-.xt-account-panel { flex: 1 0 auto; min-height: 0; }
+.xt-order { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.xt-order > .xt-fill { height: auto; flex: 1 1 auto; min-height: 0; }
+.xt-account-panel { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+/* While a trade is being closed or edited, that form gets the whole column. */
+.xt-side:has(.management-ticket) .xt-order { flex: 1 1 auto; }
+.xt-side:has(.management-ticket) .xt-account-panel { display: none; }
 /* Trades / History / Alerts from the side menu: the table gets the whole workspace. */
 .xt[data-view='activity'] .xt-main { grid-template-areas: 'trades trades side' 'trades trades side'; }
 .xt[data-view='activity'] :is(.xt-markets, .xt-chart) { display: none; }
@@ -224,7 +228,7 @@
 .xt-scope button:hover { color: var(--x-ink); }
 .xt-scope button[aria-pressed='true'] { background: var(--x-raised); color: var(--x-ink); font-weight: 600; }
 .xt-mhead, .xt-mrow-main { display: grid; grid-template-columns: minmax(0, 1fr) auto 58px; align-items: center; column-gap: 10px; }
-.xt-mhead { padding: 4px 32px 4px 12px; border-bottom: 1px solid var(--x-line-soft); font-size: 11px; color: var(--x-ink-3); }
+.xt-mhead { padding: 4px 34px 4px 12px; border-bottom: 1px solid var(--x-line-soft); font-size: 11px; color: var(--x-ink-3); }
 .xt-mhead span:not(:first-child) { text-align: right; }
 .xt-mlist { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .xt-mrow { position: relative; display: flex; align-items: center; }
@@ -236,11 +240,28 @@
 .xt-mrow-name small { font-size: 11px; color: var(--x-ink-3); }
 .xt-mrow-price { font-size: 13px; font-weight: 500; text-align: right; }
 .xt-mrow-change { font-size: 12px; text-align: right; color: var(--x-ink-3); }
-.xt-mrow-star { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 2px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--x-ink-3); opacity: 0; }
-.xt-mrow-star svg { width: 13px; height: 13px; }
-.xt-mrow:hover .xt-mrow-star, .xt-mrow-star:focus-visible { opacity: 1; }
-.xt-mrow-star.is-on { opacity: 1; color: var(--x-accent); }
+.xt-mrow-tools { display: flex; align-items: center; flex: none; width: 30px; justify-content: center; margin-right: 4px; }
+.xt-mrow-tools > * { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--x-ink-3); }
+.xt-mrow-tools svg { width: 14px; height: 14px; }
+.xt-mrow-tools button:hover { background: var(--x-press); color: var(--x-ink); }
+.xt-mrow-star, .xt-mrow-remove { opacity: 0; }
+.xt-mrow-remove { display: none; }
+.xt-mrow:hover .xt-mrow-star, .xt-mrow-star:focus-visible, .xt-mrow-star.is-on { opacity: 1; }
+.xt-mrow:hover .xt-mrow-tools:has(.xt-mrow-remove) { width: 56px; }
+.xt-mrow:hover .xt-mrow-remove, .xt-mrow-remove:focus-visible { display: grid; opacity: 1; }
+.xt-mrow-remove:hover { color: var(--x-down) !important; }
+.xt-mrow-star.is-on { color: var(--x-accent); }
 .xt-mrow-star.is-on svg { fill: currentColor; }
+.xt-mrow-add { background: var(--x-accent-soft) !important; color: var(--x-accent-ink) !important; }
+.xt-mrow-add:hover { background: var(--x-accent) !important; color: #fff !important; }
+.xt-mrow-added { color: var(--x-up) !important; }
+.xt-mlist-note { padding: 10px 12px 14px; font-size: 11.5px; color: var(--x-ink-3); text-align: center; }
+.xt-empty strong { color: var(--x-ink); font-size: 13px; font-weight: 600; }
+.xt-panel-head { display: flex; gap: 6px; }
+.xt-panel-head .xt-filter { flex: 1; min-width: 0; }
+.xt-add-markets { display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 7px; background: var(--x-accent-soft); color: var(--x-accent-ink); }
+.xt-add-markets:hover { background: var(--x-accent); color: #fff; }
+.xt-add-markets svg { width: 16px; height: 16px; }
 
 /* ================================================================ chart */
 .xt-chart-panel { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--x-panel); container-type: inline-size; }
@@ -297,7 +318,7 @@
 .xt .trade-marker.sl { --marker-tone: var(--x-down); }
 
 /* ================================================================ order form */
-.xt-ticket { display: flex; flex-direction: column; min-height: 0; }
+.xt-ticket { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .xt-ticket-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 4px; }
 .xt-ticket-head h2 { overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .xt-ticket-head .ticket-heading-symbol, .xt-ticket-sub { display: none; }
@@ -563,3 +584,46 @@
   .xt-row-actions { grid-column: 4; }
   .xt-activity-actions .activity-filter { display: none; }
 }
+
+/* ================================================================ close / edit a trade (right column) */
+.xt .management-ticket { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.xt .management-ticket .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 12px 14px 4px; }
+.xt .management-ticket .panel-heading h2 { font-size: 14px; font-weight: 600; }
+.xt .management-ticket .ticket-mode { display: block; font-size: 11px; color: var(--x-ink-3); }
+.xt .ticket-instrument-heading { display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 10px; margin: 0; padding: 8px 14px; border: 0; background: none; }
+.xt .ticket-instrument-heading strong { font-size: 14px; font-weight: 600; }
+.xt .ticket-instrument-heading > span { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--x-ink-3); }
+.xt .management-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.xt .management-ticket .order-scroll { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; margin: 0; padding: 4px 14px 8px; border: 0; overflow-y: auto; scrollbar-width: thin; }
+.xt .management-quote { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 2px; padding: 10px 12px; border-radius: 8px; background: var(--x-raised); }
+.xt .management-quote span { font-size: 12px; color: var(--x-ink-3); }
+.xt .management-quote strong { grid-row: span 2; font-size: 18px; font-weight: 600; }
+.xt .management-quote small { font-size: 11px; color: var(--x-ink-3); }
+.xt .management-ticket .segmented { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--x-raised); }
+.xt .management-ticket .segmented button { flex: 1; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--x-ink-3); font-size: 12.5px; font-weight: 500; }
+.xt .management-ticket .segmented button[aria-pressed='true'] { background: var(--x-panel); color: var(--x-ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+:root[data-mm-theme='dark'] .xt .management-ticket .segmented button[aria-pressed='true'] { background: var(--x-press); box-shadow: none; }
+.xt .management-ticket .field-label { display: flex; flex-direction: row; justify-content: space-between; font-size: 12px; font-weight: 500; color: var(--x-ink-2); }
+.xt .management-ticket .field-label span { font-weight: 400; color: var(--x-ink-3); }
+.xt .management-ticket input[type='number'] { width: 100%; height: 36px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; outline: 0; background: var(--x-raised); font-size: 14px; box-shadow: none; }
+.xt .management-ticket input[type='number']:focus { border-color: var(--x-ink-3); }
+.xt .management-ticket .risk-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.xt .management-ticket .risk-fields label, .xt .management-price-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 500; color: var(--x-ink-2); }
+.xt .management-ticket .risk-fields small { font-size: 11.5px; color: var(--x-ink-3); }
+.xt .management-ticket .helper { font-size: 11.5px; line-height: 1.45; color: var(--x-ink-3); }
+.xt .management-ticket .button-outline:not(.full-width) { align-self: flex-start; }
+.xt .detail-list { display: flex; flex-direction: column; margin: 0; }
+.xt .detail-list > div { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--x-line-soft); font-size: 12.5px; }
+.xt .detail-list dt { color: var(--x-ink-3); }
+.xt .detail-list dd { margin: 0; font-weight: 500; text-align: right; }
+.xt .detail-list del { margin-right: 6px; color: var(--x-ink-3); }
+.xt .management-ticket .order-bottom { display: flex; flex-direction: column; gap: 6px; flex: none; padding: 10px 14px 14px; border-top: 1px solid var(--x-line-soft); }
+.xt .management-ticket .order-bottom .button { width: 100%; height: 42px; font-size: 14px; }
+.xt .management-ticket .order-bottom .text-button { align-self: center; color: var(--x-ink-2); }
+.xt .ticket-result { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; overflow-y: auto; }
+.xt .ticket-result-state { display: flex; align-items: center; gap: 8px; }
+.xt .ticket-result-state svg { width: 18px; height: 18px; color: var(--x-ink-3); }
+.xt .ticket-result.is-confirmed .ticket-result-state svg { color: var(--x-up); }
+.xt .ticket-result-state h3 { font-size: 14px; font-weight: 600; }
+.xt .ticket-result-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.xt .management-pending-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; background: rgba(251, 191, 36, .1); font-size: 12px; color: var(--x-warn); }
