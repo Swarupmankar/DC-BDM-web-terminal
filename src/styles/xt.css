@@ -502,7 +502,11 @@
 .xt-activity-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .xt-activity-actions .activity-filter { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin-right: 6px; font-size: 12px; color: var(--x-ink-3); white-space: nowrap; }
 .xt-activity-actions .activity-period { height: 28px; padding: 0 6px; border: 1px solid var(--x-line); border-radius: 6px; background: var(--x-panel); font-size: 12px; }
-.xt-activity-actions .quick-close-toggle { width: auto; padding: 0 8px; gap: 5px; font-size: 12px; display: inline-flex; }
+.xt-activity-actions .quick-close-toggle { display: inline-flex; width: auto; height: 28px; padding: 0 9px; gap: 5px; border: 1px solid var(--x-line); border-radius: 6px; font-size: 12px; white-space: nowrap; color: var(--x-ink-2); }
+.xt-activity-actions .quick-close-toggle svg { width: 13px; height: 13px; }
+.xt-activity-actions .quick-close-toggle b { font-weight: 700; color: var(--x-ink-3); }
+.xt-activity-actions .quick-close-toggle[aria-pressed='true'] { border-color: var(--x-accent); background: var(--x-accent-soft); color: var(--x-accent-ink); }
+.xt-activity-actions .quick-close-toggle[aria-pressed='true'] b { color: var(--x-accent-ink); }
 .xt .activity-maximize > span { display: none; }
 .xt .bulk-menu { position: relative; }
 .xt .bulk-menu-list { position: absolute; right: 0; top: 34px; z-index: 30; display: flex; flex-direction: column; min-width: 190px; padding: 4px; border: 1px solid var(--x-line); border-radius: 8px; background: var(--x-panel); box-shadow: var(--x-shadow); }
@@ -551,6 +555,8 @@
 .xt-row-actions { grid-column: 5; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .xt-row-actions .button { height: 28px; padding: 0 10px; font-size: 12.5px; }
 .xt-row-actions .button svg { display: none; }
+.xt-row-actions .row-close.is-instant { border-color: color-mix(in srgb, var(--x-sell) 55%, transparent); color: var(--x-sell); }
+.xt-row-actions .row-close.is-instant::before { content: '⚡'; margin-right: 2px; font-size: 11px; }
 .xt-row-actions .row-close:hover { border-color: var(--x-down); color: var(--x-down); background: var(--x-down-soft); }
 .xt-row-actions .icon-button { width: 28px; height: 28px; }
 .xt-row .row-working { grid-column: 5; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: 12px; color: var(--x-ink-3); }
@@ -628,6 +634,7 @@
   .xt-row-pnl { grid-column: 2; grid-row: 1; }
   .xt-row-actions { grid-column: 2; grid-row: 2; }
   .xt-activity-actions :is(.activity-filter, .activity-maximize, .bulk-menu) { display: none; }
+  .xt-activity-actions .quick-close-toggle span { display: none; }
   .xt-tabs button { padding: 0 10px; }
   .phone-trade-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: none; padding: 6px 10px 10px; background: var(--x-panel); }
   .phone-trade-bar button { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 50px; border: 0; border-radius: 8px; color: var(--x-on-trade); line-height: 1.15; }

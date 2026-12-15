@@ -22,7 +22,7 @@ export function ChartTradeControls({symbol,picking,onPickToggle,onClearPick}: {
   const {formatPrice,instrument}=useMarketDisplay();
   const quote=useExecutableQuote(symbol);
   const policy=useExecutionPolicy();
-  const oneTap=useOneClick(),oneTapClose=useOneClick('close');
+  const oneTap=useOneClick('both'),oneTapClose=useOneClick('close');
   const {submit,check,spec,specReady}=useOrderSubmit();
   const volume=useUIStore(s=>s.volumeInput);
   const inFlight=useOrderFlow(s=>s.inFlight),verifying=useOrderFlow(s=>s.verifying);
@@ -55,7 +55,7 @@ export function ChartTradeControls({symbol,picking,onPickToggle,onClearPick}: {
         })}
       </div>
       <div className="xt-oc-bar">
-        <button type="button" className="xt-oc-toggle" aria-pressed={oneTap.on} onClick={()=>oneTap.set(!oneTap.on)} title={oneTap.on?'Turn off one-click trading':'Trade straight from the chart in one click'}><Zap/><span>One-click</span><b>{oneTap.on?'On':'Off'}</b></button>
+        <button type="button" className="xt-oc-toggle" aria-pressed={oneTap.on} onClick={()=>oneTap.set(!oneTap.on)} title={oneTap.on?'Turn off one-click trading (buy, sell and close)':'Buy, sell and close in one click, without the confirm step'}><Zap/><span>One-click</span><b>{oneTap.on?'On':'Off'}</b></button>
         <ToolbarMenu label="More order types" icon={<ChevronDown />} className="xt-oc-menu">
           <button aria-pressed={oneTapClose.on} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/>One-tap close {oneTapClose.on?'On':'Off'}</button>
           <button aria-pressed={!pending} onClick={()=>{market();composeOrder(symbol,useUIStore.getState().selectedOrderSide);}}>Market order</button>

@@ -306,7 +306,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
           )}
         </div>
         <div className="xt-activity-actions">
-          {!docked&&(tab==='positions'||tab==='pending')&&<button className="icon-button quick-close-toggle" aria-label={`One-tap close ${oneTapClose.on?'on':'off'}`} aria-pressed={oneTapClose.on} title={`One-tap close ${oneTapClose.on?'on':'off'}`} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/><span>Close {oneTapClose.on?'On':'Off'}</span></button>}
+          {(tab==='positions'||tab==='pending')&&<button className="icon-button quick-close-toggle" aria-label={`One-tap close ${oneTapClose.on?'on':'off'}`} aria-pressed={oneTapClose.on} title={`One-tap close ${oneTapClose.on?'on':'off'}`} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/><span>One-click close</span><b>{oneTapClose.on?'On':'Off'}</b></button>}
           {tab !== 'alerts' && <button className="icon-button" title="Search and filter activity" aria-label="Search and filter activity" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}><Search /></button>}
           {tab !== "alerts" && (
             <label className="activity-filter" title="Show only the instrument on the chart">
@@ -508,7 +508,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
                       onClick={() => { setError(""); openTradeManagement(o, "edit", practice); }}>
                       Edit
                     </button>
-                    <button className="button button-outline row-close" aria-label={`${waiting ? "Cancel" : "Close"} order ${o.id}`} title={closeBlocked || (waiting ? "Cancel this order" : "Close this trade")}
+                    <button className={`button button-outline row-close ${quick.enabled ? "is-instant" : ""}`} aria-label={`${waiting ? "Cancel" : "Close"} order ${o.id}`} title={closeBlocked || (quick.enabled ? (waiting ? "Cancel now (one-click is on)" : "Close now at market (one-click is on)") : waiting ? "Cancel this order" : "Close this trade")}
                       disabled={!canManage || busy || requestInFlight || !!progress || !live || !!closeBlocked}
                       onClick={() => { setError(""); void quick.exit(o, waiting ? "cancel" : "close"); }}>
                       {progress ? (managementResults[String(o.id)]?.status === "unconfirmed" ? <Clock3 /> : <LoaderCircle className="spin" />) : null}{progress || (waiting ? "Cancel" : "Close")}
