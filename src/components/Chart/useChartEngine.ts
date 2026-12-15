@@ -344,7 +344,7 @@ export function useChartEngine({ host, rsiHost, candles, symbol, source, identit
                 });
                 valid.forEach(l => {
                     const nativeLabel = !l.kind && Boolean(l.title);
-                    const options = { price: l.price, color: l.color, title: nativeLabel ? l.title : '', lineWidth: 1 as const, lineStyle: l.kind === 'entry' && !l.pending ? 0 as const : 2 as const, axisLabelVisible: nativeLabel };
+                    const options = { price: l.price, color: l.color, title: nativeLabel ? l.title : '', lineWidth: 1 as const, lineStyle: l.kind === 'entry' && !l.pending ? 0 as const : 2 as const, axisLabelVisible: nativeLabel || !!l.kind };
                     const existing = priceLines.get(l.id);
                     if (existing)
                         existing.applyOptions(options);
@@ -448,7 +448,7 @@ export function useChartEngine({ host, rsiHost, candles, symbol, source, identit
         const dark = theme === 'dark', colors = readChartPalette(theme);
         const { background: bg, muted: text, grid: line } = colors;
         for (const c of [engine.chart, rsiChart.current])
-            c?.applyOptions({ layout: { background: { type: ColorType.Solid, color: bg }, textColor: text }, grid: { vertLines: { color: line, visible: grid }, horzLines: { color: line, visible: grid } }, crosshair: { vertLine: { width: 1, style: LineStyle.Dashed, color: text, labelBackgroundColor: dark ? '#424742' : '#66717e' }, horzLine: { width: 1, style: LineStyle.Dashed, color: text, labelBackgroundColor: dark ? '#424742' : '#66717e' } } });
+            c?.applyOptions({ layout: { background: { type: ColorType.Solid, color: bg }, textColor: text }, grid: { vertLines: { color: line, visible: grid }, horzLines: { color: line, visible: grid } }, crosshair: { vertLine: { width: 1, style: LineStyle.Dashed, color: text, labelBackgroundColor: dark ? '#2c2f36' : '#5b6472' }, horzLine: { width: 1, style: LineStyle.Dashed, color: text, labelBackgroundColor: dark ? '#2c2f36' : '#5b6472' } } });
         if (engine.series.seriesType() === 'Candlestick')
             (engine.series as ISeriesApi<'Candlestick'>).applyOptions({ upColor: colors.up, downColor: colors.down, wickUpColor: colors.up, wickDownColor: colors.down });
         else

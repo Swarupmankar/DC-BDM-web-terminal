@@ -51,6 +51,7 @@ import { ChartAttribution } from './ChartAttribution';
 import { managementPreviewLevels } from '@/lib/chartOverlayLayout';
 import { ChartPendingEntry } from './ChartPendingEntry';
 import { ChartPositionOverlay } from './ChartPositionOverlay';
+import { ChartTradeControls } from './ChartTradeControls';
 import '@/styles/chart-live.css';
 // Plain timeframe names; the shorter list is shown first and the rest stay one tap away.
 const TIMEFRAME_NAMES: Record<string, string> = { '1m': '1m', '5m': '5m', '10m': '10m', '15m': '15m', '30m': '30m', '1h': '1h', '2h': '2h', '4h': '4h', '1D': 'Day', '1W': 'Week', '1M': 'Month' };
@@ -274,6 +275,7 @@ export function TradingChart() {
    </div>
   </div>
   <div className={`interactive-chart-plot ${picking ? 'is-picking' : ''}`}>
+  <ChartTradeControls symbol={symbol} picking={picking} onPickToggle={() => setPicking(true)} onClearPick={clearPick}/>
   <ChartReadout ref={readout} symbol={symbol} timeframe={tf} latest={latestCandle || candles.at(-1)} studies={studies} onRemove={k => update(k, { enabled: false })}/>
    {picking && <div className="chart-pick-banner" role="status"><span>Tap the chart at the price you want</span><button className="text-button" onClick={clearPick}>Cancel</button></div>}
    <div ref={host} className="chart-canvas" aria-label={`${symbol} ${tf} chart${practice ? ' — simulated practice prices' : ''}`} role="img"/>

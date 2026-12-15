@@ -5,6 +5,7 @@
 
 /* ================================================================ tokens */
 :root {
+  --chart-grid: #F2F3F5;
   --x-app: #EEF0F3;          /* behind the panels */
   --x-panel: #FFFFFF;        /* panels (the chart reads --chart-bg = --mm-surface, also white) */
   --x-raised: #F6F7F9;       /* inputs, segmented controls */
@@ -31,6 +32,7 @@
   --x-font: 'Geist', ui-sans-serif, system-ui, sans-serif;
 }
 :root.dark, :root[data-mm-theme='dark'] {
+  --chart-grid: #18191C;
   --x-app: #08090B;
   --x-panel: #121214;          /* = --mm-surface, which the chart canvas paints with */
   --x-raised: #1A1C20;
@@ -65,8 +67,8 @@
 }
 .xt [hidden] { display: none !important; }
 .xt :is(h1, h2, h3, p) { margin: 0; }
-.xt button { font: inherit; color: inherit; cursor: pointer; }
-.xt button:disabled { cursor: not-allowed; }
+:where(.xt) button { font: inherit; color: inherit; cursor: pointer; }
+:where(.xt) button:disabled { cursor: not-allowed; }
 .xt :focus-visible { outline: 2px solid var(--x-accent); outline-offset: 1px; border-radius: 6px; }
 .xt svg { flex: none; }
 .xt-fill { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
@@ -289,7 +291,7 @@
 .xt-chart-actions { display: flex; gap: 1px; margin-left: auto; }
 .xt-chart-panel .interactive-chart-plot { position: relative; flex: 1; min-height: 160px; }
 .xt-chart-panel .chart-canvas { position: absolute; inset: 0; }
-.xt-chart-panel .chart-readout { position: absolute; top: 6px; left: 12px; z-index: 3; padding: 0; background: none; font-size: 11.5px; color: var(--x-ink-3); pointer-events: none; }
+.xt-chart-panel .chart-readout { position: absolute; top: 10px; left: 12px; right: 90px; z-index: 3; padding: 0; background: none; font-size: 11.5px; color: var(--x-ink-3); pointer-events: none; }
 .xt-chart-panel .chart-readout b, .xt-chart-panel .chart-readout strong { color: var(--x-ink-2); font-weight: 500; }
 .xt-chart-panel .chart-navigation { position: absolute; left: 50%; bottom: 36px; z-index: 4; display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: var(--x-panel); box-shadow: var(--x-shadow); transform: translateX(-50%); opacity: 0; transition: opacity .15s; }
 .xt-chart-panel .interactive-chart-plot:hover .chart-navigation, .xt-chart-panel .chart-navigation:focus-within { opacity: 1; }
@@ -307,15 +309,87 @@
 .xt-chart-panel .chart-pick-banner { position: absolute; top: 8px; left: 50%; z-index: 6; display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 12px; border-radius: 8px; background: var(--x-ink); color: var(--x-panel); font-size: 12.5px; transform: translateX(-50%); }
 .xt-chart-panel .chart-pick-banner .text-button { color: var(--x-accent); }
 .xt-chart-panel .chart-message { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; gap: 10px; text-align: center; color: var(--x-ink-2); }
-/* trade labels drawn on the chart: compact, solid */
-.xt .trade-marker { min-height: 22px; height: 22px; padding: 0 8px 0 0; gap: 6px; border-radius: 6px; font-size: 11.5px; font-weight: 600; background: var(--x-panel); border: 1px solid var(--x-line); color: var(--x-ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
-.xt .trade-marker .trade-marker-kind { padding: 0 7px; color: var(--marker-tone, var(--x-ink-2)); }
-.xt .trade-marker.entry > b, .xt .trade-marker.entry .marker-volume { display: none; }
-.xt .trade-marker.entry.is-buy { --marker-tone: var(--x-up); }
-.xt .trade-marker.entry.is-sell { --marker-tone: var(--x-down); }
-.xt .trade-marker.entry.is-pending { --marker-tone: var(--x-warn); border-style: dashed; }
-.xt .trade-marker.tp { --marker-tone: var(--x-up); }
-.xt .trade-marker.sl { --marker-tone: var(--x-down); }
+/* ---------------------------------------------------------------- trades drawn on the chart
+   One tag per line, centred on it: a solid side block (Buy 0.05 / Sell / SL / TP) and the profit.
+   The price itself sits on the price scale in the line's colour. */
+.xt .xt-chart-panel .trade-marker {
+  --tone: var(--x-ink-3);
+  position: absolute; transform: translate(-100%, -50%); display: flex; align-items: stretch; height: 22px; min-height: 22px; max-width: none;
+  padding: 0; gap: 0; overflow: hidden; border: 1px solid var(--tone); border-radius: 5px; background: var(--x-panel); color: var(--x-ink);
+  font: 600 11px/1 var(--x-font); white-space: nowrap; box-shadow: 0 1px 4px rgba(0, 0, 0, .22); opacity: 1; transition: none; pointer-events: auto;
+}
+.xt .xt-chart-panel .trade-marker.entry.is-buy, .xt .xt-chart-panel .trade-marker.tp { --tone: var(--x-buy); }
+.xt .xt-chart-panel .trade-marker.entry.is-sell, .xt .xt-chart-panel .trade-marker.sl { --tone: var(--x-sell); }
+.xt .xt-chart-panel .trade-marker.entry.is-pending { --tone: #C98A14; }
+.xt .xt-chart-panel .trade-marker > * { display: flex; align-items: center; padding: 0 7px; border: 0; }
+.xt .xt-chart-panel .trade-marker .trade-marker-kind { gap: 3px; padding: 0 6px 0 7px; border: 0; background: var(--tone); color: #fff; font-weight: 700; }
+.xt .xt-chart-panel .trade-marker .trade-marker-kind svg { width: 11px; height: 11px; opacity: .85; }
+.xt .xt-chart-panel .trade-marker .marker-volume { padding: 0 7px 0 0; background: var(--tone); color: #fff; font-size: 11px; font-weight: 500; opacity: 1; border: 0; }
+.xt .xt-chart-panel .trade-marker > b { display: none; font-weight: 500; color: var(--x-ink-2); }
+.xt .xt-chart-panel .trade-marker.is-offscreen > b { display: flex; }
+.xt .xt-chart-panel .trade-marker .marker-pnl { min-width: 0; text-align: right; }
+.xt .xt-chart-panel .trade-marker .marker-pnl.positive { color: var(--x-up); }
+.xt .xt-chart-panel .trade-marker .marker-pnl.negative { color: var(--x-down); }
+.xt .xt-chart-panel .trade-marker .marker-pnl.pending-label { color: var(--x-ink-2); font-weight: 500; }
+.xt .xt-chart-panel .trade-marker .marker-projection { color: var(--x-ink-2); font-size: 11px; font-weight: 500; }
+.xt .xt-chart-panel .trade-marker.is-selected:is(.sl, .tp), .xt .xt-chart-panel .trade-marker.is-pending.is-selected { cursor: ns-resize; }
+.xt .xt-chart-panel .trade-marker:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--tone) 35%, transparent), 0 1px 4px rgba(0, 0, 0, .22); }
+.xt .xt-chart-panel .trade-marker.is-secondary { height: 20px; min-height: 20px; transform: translate(-100%, -50%); background: var(--x-panel); font-size: 10.5px; opacity: .8; }
+.xt .xt-chart-panel .trade-marker.is-secondary :is(.trade-marker-kind, .marker-volume) { background: transparent; color: var(--tone); }
+.xt .xt-chart-panel .trade-marker.is-dragging { box-shadow: 0 0 0 2px var(--tone), 0 4px 14px rgba(0, 0, 0, .3); z-index: 7; }
+.xt .xt-chart-panel .trade-marker.is-invalid { --tone: var(--x-down); border-style: dashed; }
+.xt .xt-chart-panel .trade-marker.is-offscreen { border-style: dashed; }
+.xt .xt-chart-panel .trade-label-leaders path { stroke-width: 1; }
+.xt .xt-chart-panel .chart-drag-feedback {
+  position: absolute; left: 50%; right: auto; bottom: 44px; z-index: 8; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+  padding: 6px 6px 6px 12px; border: 1px solid var(--x-line); border-radius: 8px; background: var(--x-panel); box-shadow: var(--x-shadow);
+  color: var(--x-ink); font-size: 12.5px; transform: translateX(-50%); pointer-events: auto;
+}
+.xt .xt-chart-panel .chart-drag-feedback > span { flex: none; min-width: 0; }
+.xt .xt-chart-panel .chart-drag-feedback.is-invalid > span { color: var(--x-down); }
+.xt .xt-chart-panel .chart-drag-feedback button { height: 28px; padding: 0 10px; border: 1px solid var(--x-line); border-radius: 6px; background: var(--x-panel); font-size: 12.5px; font-weight: 500; }
+.xt .xt-chart-panel .chart-drag-feedback .apply-level { border-color: var(--x-accent); background: var(--x-accent); color: #fff; font-weight: 600; }
+.xt .xt-chart-panel .chart-overlay-overflow { left: 12px; bottom: 34px; height: 24px; padding: 0 9px; border: 1px solid var(--x-line); border-radius: 6px; background: var(--x-panel); font-size: 11.5px; color: var(--x-ink-2); }
+.xt .xt-chart-panel .chart-pending-handle { border-color: #C98A14; border-radius: 6px; background: var(--x-panel); }
+
+/* ---------------------------------------------------------------- one-click panel (top left of the chart) */
+.xt-oneclick { position: absolute; top: 8px; left: 10px; z-index: 5; display: flex; flex-direction: column; gap: 4px; width: 236px; }
+.xt-oc-deal { display: grid; grid-template-columns: minmax(0, 1fr) 66px minmax(0, 1fr); height: 46px; overflow: hidden; border: 1px solid var(--x-line); border-radius: 8px; background: var(--x-panel); box-shadow: 0 2px 10px rgba(0, 0, 0, .18); }
+.xt-oc-side { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 0 10px; border: 0; color: #fff; }
+.xt-oc-side.sell { align-items: flex-start; background: var(--x-sell); }
+.xt-oc-side.buy { align-items: flex-end; background: var(--x-buy); }
+.xt-oc-side span { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .92; }
+.xt-oc-side span svg { width: 11px; height: 11px; }
+.xt-oc-side strong { overflow: hidden; max-width: 100%; font-size: 15px; font-weight: 700; letter-spacing: -.01em; text-overflow: ellipsis; }
+.xt-oc-side:hover:not(:disabled) { filter: brightness(1.08); }
+.xt-oc-side:disabled { opacity: .5; }
+.xt-oneclick[data-one-tap='false'] .xt-oc-side { opacity: .92; }
+.xt-oc-lots { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 4px; font-size: inherit; }
+.xt-oc-lots input { width: 100%; height: 22px; padding: 0; border: 0; border-radius: 4px; outline: 0; background: transparent; box-shadow: none; font-size: 13.5px; font-weight: 600; text-align: center; }
+.xt-oc-lots input:hover, .xt-oc-lots input:focus { background: var(--x-raised); }
+.xt-oc-lots small { overflow: hidden; max-width: 100%; font-size: 9.5px; color: var(--x-ink-3); white-space: nowrap; text-overflow: ellipsis; }
+.xt-oc-bar { display: flex; align-items: center; gap: 4px; }
+.xt-oc-toggle { display: inline-flex; flex: none; align-items: center; gap: 5px; white-space: nowrap; height: 24px; padding: 0 8px; border: 1px solid var(--x-line); border-radius: 6px; background: var(--x-panel); color: var(--x-ink-2); font-size: 11.5px; font-weight: 500; }
+.xt-oc-toggle svg { width: 12px; height: 12px; }
+.xt-oc-toggle b { font-weight: 700; color: var(--x-ink-3); }
+.xt-oc-toggle:hover { color: var(--x-ink); }
+.xt-oc-toggle[aria-pressed='true'] { border-color: var(--x-accent); background: var(--x-accent-soft); color: var(--x-accent-ink); }
+.xt-oc-toggle[aria-pressed='true'] b { color: var(--x-accent-ink); }
+.xt .xt-oc-menu { position: relative; flex: none; z-index: 12; }
+.xt .xt-oc-menu summary { display: inline-flex; white-space: nowrap; align-items: center; gap: 4px; height: 24px; min-height: 0; padding: 0 8px; border: 1px solid var(--x-line); border-radius: 6px; background: var(--x-panel); color: var(--x-ink-2); font-size: 11.5px; font-weight: 500; list-style: none; cursor: pointer; }
+.xt .xt-oc-menu summary::-webkit-details-marker { display: none; }
+.xt .xt-oc-menu summary svg { order: 2; width: 12px; height: 12px; }
+.xt .xt-oc-menu summary:hover { color: var(--x-ink); }
+.xt .xt-oc-menu .toolbar-menu-content { position: absolute; top: 28px; left: 0; z-index: 20; display: flex; flex-direction: column; min-width: 190px; padding: 4px; border: 1px solid var(--x-line); border-radius: 8px; background: var(--x-panel); box-shadow: var(--x-shadow); }
+.xt .xt-oc-menu .toolbar-menu-content button { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--x-ink); font-size: 12.5px; text-align: left; }
+.xt .xt-oc-menu .toolbar-menu-content button:hover:not(:disabled) { background: var(--x-hover); }
+.xt .xt-oc-menu .toolbar-menu-content button:disabled { color: var(--x-ink-3); }
+.xt .xt-oc-menu .toolbar-menu-content button[aria-pressed='true'] { color: var(--x-accent-ink); font-weight: 600; }
+.xt .xt-oc-menu .toolbar-menu-content svg { width: 14px; height: 14px; }
+.xt-oc-issue { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 6px; background: var(--x-panel); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); font-size: 11.5px; color: var(--x-warn); }
+.xt-oc-issue svg { width: 13px; height: 13px; }
+/* The price readout moves right of the one-click panel. */
+.xt-chart-panel .xt-oneclick ~ .chart-readout { left: 258px; top: 10px; }
 
 /* ================================================================ order form */
 .xt-ticket { display: flex; flex-direction: column; min-height: 0; height: 100%; }
@@ -545,6 +619,8 @@
   .xt-tf button.is-extra { display: none; }
   .xt-chart-actions .xt-icon:nth-child(n+3):not(:last-child) { display: none; }
   .xt-rows-head { display: none; }
+  .xt-oneclick { display: none; }
+  .xt-chart-panel .chart-readout { left: 12px !important; }
   .xt-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding: 10px 12px; }
   .xt-row-name { grid-column: 1; grid-row: 1; flex-direction: column; gap: 2px; }
   .xt-row-now { display: none; }

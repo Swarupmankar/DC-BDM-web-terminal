@@ -29,6 +29,7 @@ export function readChartPalette(theme: 'dark' | 'light'): ChartPalette {
     return {
         up: read('--mm-pos', fallback.up), down: read('--mm-neg', fallback.down),
         muted: read('--mm-ink-2', fallback.muted), background: read('--chart-bg', fallback.background),
-        grid: read('--mm-line-soft', fallback.grid),
+        // --chart-grid lets the page ask for a fainter grid than its own dividers.
+        grid: read('--chart-grid', read('--mm-line-soft', fallback.grid)),
     };
 }

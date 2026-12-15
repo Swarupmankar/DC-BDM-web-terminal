@@ -1,7 +1,9 @@
 'use client';
 import { useMarketDisplay } from '@/hooks/useMarketDisplay';
 import { shiftPendingEntry } from '@/lib/contracts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTheme } from '@/theme/theme';
+import { readChartPalette } from '@/lib/chartPalette';
 import { ArrowDown, ArrowUp, GripVertical } from 'lucide-react';
 import type { ChartEngine, ChartLevel } from './useChartEngine';
 import { usePracticeStore } from '@/store/usePracticeStore';
@@ -13,7 +15,7 @@ import { errorMessage } from '@/lib/market';
 import { Dialog } from '@/components/terminal/Dialog';
 
 const names: Record<PracticeLevel, string> = { sl: 'Stop loss', tp: 'Take profit', entry: 'Pending entry' };
-const colors = { entry: '#5685aa', sl: '#d95765', tp: '#219778' };
+const PENDING_COLOR = '#d99a1e';
 const money = (value: number) => !Number.isFinite(value) ? "—" : `${value >= 0 ? '+' : '−'}$${Math.abs(value).toFixed(2)}`;
 
 type Draft = { level: PracticeLevel; price: number; error: string };
@@ -33,6 +35,11 @@ export function ChartPositionOverlay({ engine, order, orders, onSelect, onEdit, 
         review: (order: PracticeOrder, level: PracticeLevel, price: number) => void;
     };
 }) {
+    const [theme] = useTheme();
+    // Trade lines use the chart's own up/down colours: buy and take profit green, sell and stop loss red, pending amber.
+    const palette = useMemo(() => readChartPalette(theme), [theme]);
+    const colors = { entry: palette.up, sl: palette.down, tp: palette.up };
+    const sideColor = (o: { orderType: string; status: string }) => o.status === 'PENDING' ? PENDING_COLOR : o.orderType === 'BUY' ? palette.up : palette.down;
   const { formatPrice, instrument } = useMarketDisplay();
     const [geometry, setGeometry] = useState({ coordinates: {} as Record<string, number>, width: 0, height: 0 });
     const [draft, setDraft] = useState<Draft | null>(null);
@@ -79,7 +86,7 @@ export function ChartPositionOverlay({ engine, order, orders, onSelect, onEdit, 
         if (!engine?.alive()) return;
         const levels: ChartLevel[] = [...extraLines, ...(visible ? orders.map(o => ({
             id: o.id, price: o.id === order?.id ? price('entry')! : o.openPrice,
-            title: '', color: o.status === 'PENDING' ? '#b1832b' : o.orderType === 'BUY' ? '#219778' : '#d95765', selected: o.id === order?.id, kind: 'entry' as const, pending: o.status === 'PENDING'
+            title: '', color: sideColor(o), selected: o.id === order?.id, kind: 'entry' as const, pending: o.status === 'PENDING'
         })) : [])];
         if (order && visible) {
             for (const level of ['sl', 'tp'] as const) {
@@ -136,7 +143,7 @@ export function ChartPositionOverlay({ engine, order, orders, onSelect, onEdit, 
     const currentOrders = (list: PracticeOrder[]) => list.flatMap(o => { const current = orders.find(active => active.id === o.id); return current ? [current] : []; });
     return <div className="chart-position-overlay">
         <svg className="trade-label-leaders" width="100%" height="100%" aria-hidden="true">
-            {labels.filter(l => l.anchorY >= 0 && l.anchorY <= geometry.height).map(l => <path key={l.id} d={`M ${labelRight} ${Math.round(l.labelY)} L ${Math.round(geometry.width - 3)} ${Math.round(l.anchorY)} L ${Math.round(geometry.width)} ${Math.round(l.anchorY)}`} fill="none" stroke={l.selected ? colors[l.kind] : '#87939f88'} strokeWidth="1"/>)}
+            {labels.filter(l => l.anchorY >= 0 && l.anchorY <= geometry.height).map(l => <path key={l.id} d={`M ${labelRight} ${Math.round(l.labelY)} L ${Math.round(geometry.width - 3)} ${Math.round(l.anchorY)} L ${Math.round(geometry.width)} ${Math.round(l.anchorY)}`} fill="none" stroke={l.selected ? l.kind === 'entry' ? sideColor(l.members[0].order) : colors[l.kind] : '#87939f66'} strokeWidth="1"/>)}
         </svg>
         {labels.map(label => {
             const row = label.members[0], level = row.kind, active = label.selected, grouped = label.members.length > 1;
