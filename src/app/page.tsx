@@ -35,6 +35,8 @@ import { useInactivityLock } from "@/hooks/useInactivityLock";
 import { startTerminalSession } from "@/lib/portalHandoff";
 import { SessionGate } from "@/components/terminal/SessionGate";
 import { PhoneNav, PhoneTradeBar } from "@/components/terminal/PhoneNav";
+import { SideRail } from "@/components/terminal/SideRail";
+import { AccountPanel } from "@/components/terminal/AccountPanel";
 
 function AccountHeader() {
   const m = useAccountMetrics();
@@ -111,10 +113,12 @@ export default function TerminalPage() {
   const resetKey = `${practice}:${generation}:${symbol}`;
   if (access !== "granted") return <SessionGate />;
   return (
-    <div data-density={density} className={`terminal-app terminal-desktop terminal-single-page terminal-guided ${focus ? 'desktop-chart-focused' : ''}`}>
+    <div data-density={density} className={`terminal-app terminal-desktop terminal-single-page terminal-guided terminal-calm ${focus ? 'desktop-chart-focused' : ''}`}>
       <AccountHeader />
       <TradingStatusBanner />
       <OrderReceiptTracker/>
+      <div className="terminal-body">
+      <SideRail />
       <main key={`${practice}:${generation}`} className="unified-workspace" data-activity-only={activityOnly} data-ticket-open={ticketOpen} data-markets-open={marketsOpen} data-activity-expanded={activityExpanded} data-phone-panel={panel} style={{ '--activity-height': `${activityHeight}px` } as CSSProperties} aria-label="Trading workspace">
         <section id="workspace-watchlist" className="workspace-watchlist" aria-label="Watchlist" hidden={!marketsOpen || activityOnly}>
           <PanelBoundary name="watchlist" className="markets-panel" resetKey={resetKey}><MarketWatch /></PanelBoundary>
@@ -133,12 +137,14 @@ export default function TerminalPage() {
           <PanelBoundary name="activity panel" className="activity-panel" resetKey={resetKey}><PositionsTable docked /></PanelBoundary>
         </section>
       </main>
+      </div>
       <AccountSummaryBar />
       <PhoneNav />
       <PracticeSession />
       <WorkspaceTools />
       <InstrumentPicker />
       <DepositModal />
+      <AccountPanel />
     </div>
   );
 }

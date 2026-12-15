@@ -13,7 +13,8 @@ interface ChartSettings {
     reset: () => void;
 }
 type Saved = { studies?: unknown; showBidAsk?: unknown; showCountdown?: unknown } | undefined;
-const DEFAULTS = { studies: DEFAULT_STUDIES, showBidAsk: true, showCountdown: true };
+// Calm by default: one price line and no bar clock; both can be turned on in Settings.
+const DEFAULTS = { studies: DEFAULT_STUDIES, showBidAsk: false, showCountdown: false };
 export const useChartSettings = create<ChartSettings>()(persist((set) => ({
     ...DEFAULTS,
     update: (key, value) => set(s => ({ studies: normalizeStudies({ ...s.studies, [key]: { ...s.studies[key], ...value } }) })),

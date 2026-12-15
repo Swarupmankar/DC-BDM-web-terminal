@@ -213,22 +213,23 @@ const mocks={
 };
 const {OrderEntry}=component('components/OrderEntry/OrderEntry.tsx',mocks);
 const renderTicket=()=>renderToStaticMarkup(React.createElement(OrderEntry,{docked:true}));
-test('rendered guided ticket offers Now and At a price, both sides with plain hints, and one final button for the chosen side',()=>{
+test('rendered calm ticket offers Now and At a price, both sides with prices, and one final button for the chosen side',()=>{
   resetSubmit();renderDraft={...renderDraft,...draft,selectedOrderSide:'BUY'};
   let html=renderTicket();
   assert.match(html,/role="group" aria-label="Order type"/);
   assert.match(html,/<button type="button" aria-pressed="true">Now<\/button>/);
   assert.match(html,/aria-pressed="false" title="[^"]*">At a price<\/button>/);
-  assert.match(html,/Which way\?/);assert.match(html,/How much\?/);assert.match(html,/Protect it/);
+  assert.match(html,/Buy or sell/);assert.match(html,/>Amount</);assert.match(html,/Stop loss &amp; take profit/);
+  assert.doesNotMatch(html,/step-number/);
   assert.match(html,/<button type="button" class="ticket-side sell" aria-pressed="false" aria-label="Sell at /);
   assert.match(html,/<button type="button" class="ticket-side buy" aria-pressed="true" aria-label="Buy at /);
-  assert.match(html,/If you think it rises/);assert.match(html,/If you think it falls/);
+  assert.doesNotMatch(html,/If you think it/);
   assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Sell 0.02 lots XAUUSD"/);
-  assert.match(html,/Buy Gold now/);
-  assert.match(html,/You <strong>buy 0.02 lots of Gold<\/strong> at about/);
+  assert.match(html,/Buy 0.02 lots of Gold/);
+  assert.match(html,/Buys at about /);
   renderDraft={...renderDraft,selectedOrderSide:'SELL'};html=renderTicket();
   assert.match(html,/aria-label="Sell 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Buy 0.02 lots XAUUSD"/);
-  assert.match(html,/Sell Gold now/);
+  assert.match(html,/Sell 0.02 lots of Gold/);assert.match(html,/Sells at about /);
   assert.doesNotMatch(html,/Review buy order|Review &amp; place|Turn on one-click/);
   renderDraft={...renderDraft,selectedOrderSide:'BUY'};
 });

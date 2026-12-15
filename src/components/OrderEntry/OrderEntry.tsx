@@ -179,6 +179,8 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
   const entryAt = u.orderMode === 'PENDING' ? (entryPrice > 0 ? entryPrice : undefined) : reference;
   const triggerWord = (side === 'BUY') === (pendingType === 'LIMIT') ? 'drops' : 'rises';
   const locked = submitting || inFlight || !!verifying;
+  const protectedLoss = u.enableTPSL && Number(u.stopLoss) > 0 && risk.atStop !== undefined ? Math.abs(risk.atStop) : undefined;
+  const protectedGain = u.enableTPSL && Number(u.takeProfit) > 0 && risk.atTarget !== undefined ? Math.abs(risk.atTarget) : undefined;
   const pendingIssue = u.orderMode==='PENDING' && entry ? check(draft) : null;
   const sideIssues = {BUY:check(ticketRequest(u,'BUY')),SELL:check(ticketRequest(u,'SELL'))};
   const confirmed = !!receipt && receipt.request.symbol === symbol && (receipt.status === 'open' || receipt.status === 'pending');
@@ -205,17 +207,16 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
         {receipt && receipt.request.symbol === symbol && !resultVisible && <div className={`ticket-confirmed-inline ${confirmed?'':receiptUncertain?'is-uncertain':'is-working'}`} role="status"><strong>{confirmed?<CheckCircle2/>:receiptUncertain?<CircleAlert/>:<RefreshCw className="spin"/>}{receiptCopy(receipt).title}{receipt.id?` · #${receipt.id}`:''}</strong><span>{receipt.request.orderType} {receipt.request.lotSize} {receipt.request.symbol}{receipt.fillPrice!=null?` · ${formatPrice(receipt.fillPrice,receipt.request.symbol)}`:''}</span>{!confirmed&&<small>{receiptCopy(receipt).message}</small>}</div>}
         {error && <p ref={errorRef} tabIndex={-1} className="form-error ticket-error" role="alert">{error}</p>}
         <section className="guided-step" aria-labelledby="step-way">
-          <h3 id="step-way"><span className="step-number">1</span>Which way?</h3>
+          <h3 id="step-way" className="sr-only">Buy or sell</h3>
           <div className="ticket-sides" role="group" aria-label="Side">
             {(['SELL', 'BUY'] as const).map(s => <button key={s} type="button" className={`ticket-side ${s.toLowerCase()}`} aria-pressed={side === s} aria-label={`${s === 'BUY' ? 'Buy' : 'Sell'} at ${formatPrice(s === 'BUY' ? quote?.ask : quote?.bid, symbol)}`} onClick={() => chooseSide(s)}>
-              <span>{s === 'BUY' ? 'Buy' : 'Sell'}</span><strong>{formatPrice(s === 'BUY' ? quote?.ask : quote?.bid, symbol)}</strong><small>{s === 'BUY' ? 'If you think it rises' : 'If you think it falls'}</small>
+              <span>{s === 'BUY' ? 'Buy' : 'Sell'}</span><strong>{formatPrice(s === 'BUY' ? quote?.ask : quote?.bid, symbol)}</strong>
             </button>)}
           </div>
-          {!!spread && <p className="ticket-spread-note" title="The difference between the buy and sell price, in points">Difference between prices: {spread} points</p>}
         </section>
         {u.orderMode === "PENDING" && (
           <section className="guided-step pending-fields" aria-labelledby="step-price">
-            <h3 id="step-price"><span className="step-number">·</span>At what price?</h3>
+            <h3 id="step-price">At what price?</h3>
             <label className="sr-only" htmlFor="pending-entry">{side === 'BUY' ? 'Buy' : 'Sell'} when the price reaches</label>
             <span className="input-with-action">
               <input
@@ -239,7 +240,7 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
           </section>
         )}
         <section className="guided-step" aria-labelledby="step-size">
-          <h3 id="step-size"><span className="step-number">2</span><label htmlFor="lot-volume">How much?</label><small>{units ? `≈ ${units.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${unitLabel}` : ''}</small></h3>
+          <h3 id="step-size"><label htmlFor="lot-volume">Amount</label><small>{units ? `≈ ${units.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${unitLabel}` : ''}{risk.margin !== undefined ? `${units ? ' · ' : ''}${usd(risk.margin)} set aside` : ''}</small></h3>
           <div className="volume-control">
             <button type="button" aria-label="Decrease volume" onClick={() => setVolume(String(stepVolume(Number(volume), limits, -1)))}><Minus /></button>
             <span className="volume-value">
@@ -248,32 +249,26 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             </span>
             <button type="button" aria-label="Increase volume" onClick={() => setVolume(String(stepVolume(Number(volume), limits, 1)))}><Plus /></button>
           </div>
-          <p className="volume-limits" id="volume-help">{risk.margin !== undefined ? `About ${usd(risk.margin)} set aside · ` : ''}{formatLots(limits.min)} to {formatLots(limits.max)} lots</p>
+          <p className="sr-only" id="volume-help">{formatLots(limits.min)} to {formatLots(limits.max)} lots</p>
         </section>
         <section className="guided-step ticket-risk" aria-labelledby="step-protect">
-          <h3 id="step-protect"><span className="step-number">3</span>Protect it<small>optional</small>
+          <h3 id="step-protect">Stop loss &amp; take profit
             <label className="switch">
               <input aria-label="Enable stop loss and take profit" type="checkbox" checked={u.enableTPSL} onChange={(e) => u.setEnableTPSL(e.target.checked)} />
               <span />
             </label>
           </h3>
           {u.enableTPSL ? (
-            <div className="protect-rows">
-              <label className="protect-row">
-                <span className="protect-icon"><ShieldCheck /></span>
-                <span className="protect-text"><strong>Limit my loss</strong><small>Stop loss</small></span>
-                <span className="protect-input">
-                  <input type="number" inputMode="decimal" step="any" value={u.stopLoss} onChange={(e) => u.setStopLoss(e.target.value)} placeholder="Price" aria-label="Stop loss" />
-                  <small className={`risk-hint ${risk.atStop !== undefined ? "negative" : ""}`}>{u.stopLoss ? usd(risk.atStop, true) : "Not set"}</small>
-                </span>
+            <div className="protect-rows protect-grid">
+              <label className="protect-field">
+                <span>Stop loss</span>
+                <input type="number" inputMode="decimal" step="any" value={u.stopLoss} onChange={(e) => u.setStopLoss(e.target.value)} placeholder="Price" aria-label="Stop loss" />
+                <small className={`risk-hint ${risk.atStop !== undefined ? "negative" : ""}`}>{u.stopLoss ? usd(risk.atStop, true) : "Not set"}</small>
               </label>
-              <label className="protect-row">
-                <span className="protect-icon"><Crosshair /></span>
-                <span className="protect-text"><strong>Take my profit</strong><small>Take profit</small></span>
-                <span className="protect-input">
-                  <input type="number" inputMode="decimal" step="any" value={u.takeProfit} onChange={(e) => u.setTakeProfit(e.target.value)} placeholder="Price" aria-label="Take profit" />
-                  <small className={`risk-hint ${risk.atTarget !== undefined ? "positive" : ""}`}>{u.takeProfit ? usd(risk.atTarget, true) : "Not set"}</small>
-                </span>
+              <label className="protect-field">
+                <span>Take profit</span>
+                <input type="number" inputMode="decimal" step="any" value={u.takeProfit} onChange={(e) => u.setTakeProfit(e.target.value)} placeholder="Price" aria-label="Take profit" />
+                <small className={`risk-hint ${risk.atTarget !== undefined ? "positive" : ""}`}>{u.takeProfit ? usd(risk.atTarget, true) : "Not set"}</small>
               </label>
               <details className="ticket-extra"><summary>Size it from what you'd risk</summary><div className="risk-size">
                 <label htmlFor="risk-amount">I'd risk</label>
@@ -281,16 +276,8 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
                 <button type="button" className="button button-outline" disabled={!riskAmount} onClick={sizeByRisk}>Set size</button>
               </div></details>
             </div>
-          ) : (
-            <p className="helper risk-helper">Turn on to close the trade for you at a loss limit or a profit target.</p>
-          )}
+          ) : null}
         </section>
-        {lots > 0 && entryAt !== undefined && <p className="guided-summary-text" aria-live="polite">
-          You <strong>{sideWord} {formatLots(lots)} lots of {name}</strong> {u.orderMode === 'PENDING' ? <>when the price reaches <strong>{formatPrice(entryAt, symbol)}</strong></> : <>at about <strong>{formatPrice(entryAt, symbol)}</strong></>}.
-          {u.enableTPSL && Number(u.stopLoss) > 0 && risk.atStop !== undefined && <> If it reaches {formatPrice(Number(u.stopLoss), symbol)} you lose about <strong className="negative">{usd(Math.abs(risk.atStop))}</strong>.</>}
-          {u.enableTPSL && Number(u.takeProfit) > 0 && risk.atTarget !== undefined && <> At {formatPrice(Number(u.takeProfit), symbol)} you gain about <strong className="positive">{usd(Math.abs(risk.atTarget))}</strong>.</>}
-          {!(u.enableTPSL && (Number(u.stopLoss) > 0 || Number(u.takeProfit) > 0)) && <span className="muted"> There's no loss limit, so you decide when to close it.</span>}
-        </p>}
       </fieldset>
       <div className="order-bottom">
         {!practice && u.isAuthenticated && policy.reason && (
@@ -313,13 +300,16 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
         )}
         {u.orderMode==='MARKET' ? <div className="ticket-market-actions">
           <button className={`button place-order ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!sideIssues[side]} aria-label={`${needsReview(Number(volume))?'Review ':''}${side==='BUY'?'Buy':'Sell'} ${Number(volume)||0} lots ${symbol}`} aria-describedby="ticket-side-hint">
-            {needsReview(Number(volume))?'Review: ':''}{side==='BUY'?'Buy':'Sell'} {name} now
+            {needsReview(Number(volume))?'Review: ':''}{side==='BUY'?'Buy':'Sell'} {formatLots(lots)} lots of {name}
           </button>
           <small id="ticket-side-hint" className="ticket-side-hint">{quoteReady && specReady ? sideIssues[side] ?? '' : 'Waiting for live prices'}</small>
         </div> : <button className={`button full-width place-order ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!check(draft)} aria-label={`${needsReview(Number(volume))?'Review':'Place'} ${side.toLowerCase()} ${pendingType.toLowerCase()} ${Number(volume)||0} lots ${symbol}`}>
           {needsReview(Number(volume))?'Review: ':''}{side==='BUY'?'Buy':'Sell'} {name} at {entryPrice > 0 ? formatPrice(entryPrice, symbol) : 'your price'}<ArrowRight/>
         </button>}
-        <p className="ticket-submit-hint">{needsReview(Number(volume))?'Large size: you will check the details before it is sent.':u.orderMode==='MARKET'?'Fills at the next price. You can close it any time.':'Waits for your price. You can cancel it any time.'}</p>
+        <p className="ticket-submit-hint" aria-live="polite">{needsReview(Number(volume)) ? 'Large size: you will check the details before it is sent.' : <>
+          {protectedLoss !== undefined || protectedGain !== undefined ? <>{protectedLoss !== undefined && <>Risk <strong className="negative">{usd(protectedLoss)}</strong></>}{protectedLoss !== undefined && protectedGain !== undefined && ' to make '}{protectedLoss === undefined && protectedGain !== undefined && 'Aim to make '}{protectedGain !== undefined && <strong className="positive">{usd(protectedGain)}</strong>}{' · '}</> : null}
+          {u.orderMode==='MARKET' ? (entryAt !== undefined && lots > 0 ? `${sideWord === 'buy' ? 'Buys' : 'Sells'} at about ${formatPrice(entryAt, symbol)}` : 'Fills at the next price') : entryPrice > 0 ? `Opens if the price ${triggerWord} to ${formatPrice(entryPrice, symbol)}` : 'Waits for your price'}
+        </>}</p>
         {blockedReason && canExecute && <p className="helper ticket-blocked" role="status">{blockedReason}</p>}
         {!practice && !u.isAuthenticated && (
           <a className="text-button connect-inline" href={PORTAL_SIGN_IN}>

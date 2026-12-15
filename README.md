@@ -178,3 +178,16 @@ Geist (self-hosted in `public/fonts/dc`), calm 14px cards, one orange for primar
   take profit sit in one box, and one button places the order for the chosen side ("Buy 0.05 lots at 2,673.88").
   Large volumes still go through the review step.
 - Account figures and the feed status share one strip along the bottom. "Add funds" opens the client portal.
+
+## Calm layout (round 4, 15 Dec 2026)
+
+Less on screen and quicker to trade. Styles are in `src/styles/dc-calm.css`, scoped to `.terminal-calm`.
+
+- One flat surface with thin dividers, instead of boxed cards.
+- A labelled side menu (`SideRail`) with Trade, Trades (with a count), History, Alerts and Account. Help and Settings sit at the bottom.
+- The header keeps only search, the account, Add funds and notifications. Theme and trade sound moved to Settings.
+- The Account panel (`AccountPanel`) shows every figure in plain words. Add funds and Withdraw go to the client portal.
+- The chart has no symbol tabs, price readout or bar clock (both can be turned on in Settings). Timeframes are short (5m, 1h, Day) and the controls are icons only.
+- The trade panel has Sell / Buy with prices, Amount, stop loss and take profit side by side, and one button. A single line underneath reads "Risk $X to make $Y".
+- Open trades show as one row each, with Edit and Close.
+- The phone bar has Trade, Markets, Trades and Account.

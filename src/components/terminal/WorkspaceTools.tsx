@@ -19,11 +19,13 @@ import { usePriceAlerts } from "@/hooks/usePriceAlerts";
 import { showActivity } from "@/lib/tradingWorkflow";
 import { playTradeSound, unlockTradeSound } from "@/lib/tradeSound";
 import { usePracticeStore } from "@/store/usePracticeStore";
+import { useTheme } from "@/theme/theme";
 export function WorkspaceTools() {
   const { formatPrice, instrument } = useMarketDisplay();
   const mode=usePracticeStore(s=>s.mode);
   const demoQuotes=usePracticeStore(s=>s.quotes);
   const w = useWorkspaceStore();
+  const [theme, setTheme] = useTheme();
   const chart = useChartSettings();
   const symbol = useUIStore((s) => s.activeSymbol);
   const [target, setTarget] = useState("");
@@ -95,19 +97,16 @@ export function WorkspaceTools() {
       )}
       {w.settingsOpen && (
         <Dialog
-          title="Terminal preferences"
+          title="Settings"
           onClose={() => w.setSettingsOpen(false)}
         >
-          <p className="muted">
-            Enable one-tap trading beside the chart quotes. The lightning control above Positions separately enables immediate closing. Use the ticket for SL/TP, pending orders and partial closes.
-          </p>
-          <button className="button button-outline sound-preview" onClick={()=>{unlockTradeSound();void playTradeSound("filled");}}>Play test sound</button>
+          <label className="preference-row density-preference"><span>Appearance</span><select aria-label="Appearance" value={theme} onChange={e=>setTheme(e.target.value as 'dark'|'light')}><option value="dark">Dark</option><option value="light">Light</option></select></label>
           <label className="preference-row density-preference"><span>Interface size</span><select aria-label="Interface size" value={w.density} onChange={e=>w.setDensity(e.target.value as 'compact'|'comfortable')}><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
           {[
             ["Chart grid", w.showGrid, w.setGrid],
             ["Bid and ask lines", chart.showBidAsk, chart.setShowBidAsk],
             ["Bar close countdown", chart.showCountdown, chart.setShowCountdown],
-            ["Trade confirmation sounds", w.tradeSounds, w.setTradeSounds],
+            ["Sound when a trade fills", w.tradeSounds, w.setTradeSounds],
 
             ["Open trades on chart", w.showTrades, w.setTrades],
           ].map(([label, value, change]) => (
@@ -133,6 +132,7 @@ export function WorkspaceTools() {
           >
             Reset chart preferences
           </button>
+          <button className="button button-outline sound-preview" onClick={()=>{unlockTradeSound();void playTradeSound("filled");}}>Play test sound</button>
         </Dialog>
       )}
       {w.alertOpen && (

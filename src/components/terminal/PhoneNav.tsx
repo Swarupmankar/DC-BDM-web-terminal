@@ -1,24 +1,30 @@
 "use client";
-import { ChartColumn, CandlestickChart, ArrowLeftRight, ListChecks } from 'lucide-react';
+import { ChartCandlestick, Search, ListChecks, Wallet } from 'lucide-react';
+import { useAccountPanel } from './AccountPanel';
 import { useUIStore } from '@/store/useUIStore';
 import { useWorkspaceStore, type WorkspacePanel } from '@/store/useWorkspaceStore';
 import { useExecutableQuote } from '@/hooks/useExecutableQuote';
 import { useMarketDisplay } from '@/hooks/useMarketDisplay';
 import { composeOrder } from '@/lib/tradingWorkflow';
 
-const TABS: readonly [WorkspacePanel, string, typeof ChartColumn][] = [
-  ['markets', 'Markets', ChartColumn], ['chart', 'Chart', CandlestickChart], ['trade', 'Trade', ArrowLeftRight], ['activity', 'My trades', ListChecks],
+const TABS: readonly [WorkspacePanel, string, typeof ChartCandlestick][] = [
+  ['chart', 'Trade', ChartCandlestick], ['markets', 'Markets', Search], ['activity', 'Trades', ListChecks],
 ];
 
 // Phones show one area at a time; this bar switches between them. Hidden from 1000px up.
+// Trade covers the chart and the trade steps; Account opens the account sheet.
 export function PhoneNav() {
   const panel = useWorkspaceStore(s => s.panel);
+  const accountOpen = useAccountPanel(s => s.open);
+  const current = accountOpen ? 'account' : panel === 'trade' ? 'chart' : panel;
   return <nav className="phone-nav" aria-label="Terminal sections">
-    {TABS.map(([key, label, Icon]) => <button key={key} type="button" aria-current={panel === key ? 'page' : undefined} onClick={() => {
+    {TABS.map(([key, label, Icon]) => <button key={key} type="button" aria-current={current === key ? 'page' : undefined} onClick={() => {
       if (key === 'activity') useUIStore.getState().setBottomTab('positions');
+      useAccountPanel.getState().setOpen(false);
       useWorkspaceStore.getState().setPanel(key);
       window.scrollTo({ top: 0 });
     }}><Icon aria-hidden="true" /><span>{label}</span></button>)}
+    <button type="button" aria-current={current === 'account' ? 'page' : undefined} onClick={() => useAccountPanel.getState().setOpen(true)}><Wallet aria-hidden="true" /><span>Account</span></button>
   </nav>;
 }
 

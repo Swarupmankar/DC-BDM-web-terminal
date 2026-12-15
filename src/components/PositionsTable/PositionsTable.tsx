@@ -484,9 +484,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
               const live = ["OPEN", "PENDING"].includes(String(o.orderStatus ?? o.status));
               const lots = formatLots(String(o.orderStatus ?? o.status) === "SENDING" ? o.lotSizeStore ?? o.lotSize : o.lotSize ?? o.volume);
               const name = plainName(o.symbol, instrument(o.symbol).name);
-              const protection = sl && tp ? `Stops a loss at ${formatPrice(sl, o.symbol)} · takes profit at ${formatPrice(tp, o.symbol)}`
-                : sl ? `Stops a loss at ${formatPrice(sl, o.symbol)} · no take profit`
-                : tp ? `Takes profit at ${formatPrice(tp, o.symbol)} · no stop loss` : "No protection set";
+              const protection = [sl && `SL ${formatPrice(sl, o.symbol)}`, tp && `TP ${formatPrice(tp, o.symbol)}`].filter(Boolean).join(" · ") || "No SL or TP";
               const closeBlocked = !waiting ? closedMarket(o) : undefined;
               return (
                 <article key={o.exitRowId ?? String(o.id)} className={`trade-card ${w.selectedTradeId === String(o.id) ? "is-selected" : ""}`} aria-label={`${name} ${buy ? "buy" : "sell"} ${lots} lots`}>
@@ -494,24 +492,24 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
                     <InstrumentIcon symbol={o.symbol} />
                     <button className="trade-card-name" onClick={() => viewInstrument(o.symbol, String(o.id))} aria-label={`Show ${name} trade on the chart`}>
                       <strong>{name}<span className={`side-tag ${buy ? "positive" : "negative"}`}>{waiting ? String(o.orderType).replace("_", " ").toLowerCase() : buy ? "Buy" : "Sell"}</span></strong>
-                      <small>{lots} lots{sending ? " requested" : ""} · {waiting ? "waiting for" : "opened at"} {formatPrice(sending ? undefined : orderEntry(o), o.symbol)}</small>
+                      <small>{lots} lots{sending ? " requested" : ""} · {waiting ? "at" : "from"} {formatPrice(sending ? undefined : orderEntry(o), o.symbol)}</small>
                     </button>
                     <span className="trade-card-pnl">
-                      {waiting ? <><strong>{formatPrice(currentPrice(o), o.symbol)}</strong><small>price now</small></>
-                        : <><strong className={pnl > 0 ? "positive" : pnl < 0 ? "negative" : ""}>{sending ? "—" : money(pnl, true)}</strong><small>{o.priced === false ? "not live" : "so far"}</small></>}
+                      {waiting ? <><strong>{formatPrice(currentPrice(o), o.symbol)}</strong><small>now</small></>
+                        : <><strong className={pnl > 0 ? "positive" : pnl < 0 ? "negative" : ""}>{sending ? "—" : money(pnl, true)}</strong>{o.priced === false && <small>not live</small>}</>}
                     </span>
                   </div>
-                  <p className="trade-card-protect"><ShieldCheck aria-hidden="true" />{protection}</p>
+                  <p className="trade-card-protect">{protection}</p>
                   {sending ? <span className="row-working" role="status"><LoaderCircle className="spin" />Awaiting fill</span> : <div className="trade-card-actions">
                     <button className="button button-outline" aria-label={`Edit order ${o.id}`} title={waiting ? "Change the price or protection" : "Change stop loss and take profit"}
                       disabled={!canManage || busy || requestInFlight || !!progress || !live}
                       onClick={() => { setError(""); openTradeManagement(o, "edit", practice); }}>
-                      <SlidersHorizontal />{waiting ? "Change order" : "Change protection"}
+                      Edit
                     </button>
                     <button className="button button-outline row-close" aria-label={`${waiting ? "Cancel" : "Close"} order ${o.id}`} title={closeBlocked || (waiting ? "Cancel this order" : "Close this trade")}
                       disabled={!canManage || busy || requestInFlight || !!progress || !live || !!closeBlocked}
                       onClick={() => { setError(""); void quick.exit(o, waiting ? "cancel" : "close"); }}>
-                      {progress ? (managementResults[String(o.id)]?.status === "unconfirmed" ? <Clock3 /> : <LoaderCircle className="spin" />) : null}{progress || (waiting ? "Cancel order" : "Close trade")}
+                      {progress ? (managementResults[String(o.id)]?.status === "unconfirmed" ? <Clock3 /> : <LoaderCircle className="spin" />) : null}{progress || (waiting ? "Cancel" : "Close")}
                     </button>
                     {quick.enabled && !waiting && <button className="icon-button row-reduce" title={closeBlocked ?? "Close part of this trade"} aria-label={`Reduce position ${o.id}`} disabled={!canManage || busy || requestInFlight || !!progress || !!closeBlocked} onClick={() => openTradeManagement(o, "close", practice)}><Minimize2 /></button>}
                     <button className="icon-button" aria-label={`Details for order ${o.id}`} title="Trade details" onClick={() => inspectTrade(o)}><Info /></button>
