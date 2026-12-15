@@ -30,6 +30,7 @@ import {
 import { subscribeSymbol, unsubscribeSymbol } from "@/services/priceSocket";
 import { INSTRUMENTS, SAMPLE_QUOTES, PREVIEW_FEED, errorMessage } from "@/lib/market";
 import { InstrumentIcon } from "@/components/terminal/InstrumentIcon";
+import { plainName, isPopular } from "@/lib/watchlistView";
 import { QUOTE_STALE_MS } from "@/lib/freshness";
 import type { SymbolItem } from "@/types/trading";
 function extract(data: unknown): SymbolItem[] {
@@ -93,12 +94,12 @@ function MarketRow({
       >
         <InstrumentIcon symbol={item.symbol} />
         <span className="market-name">
-          <strong>{item.symbol}</strong>
-          <small>{item.name || item.symbol}</small>
+          <strong>{plainName(item.symbol, item.name)}</strong>
+          <small>{item.symbol}</small>
         </span>
         <span className="market-price">
-          <strong><span>Bid</span> {formatPrice(tick?.bid, item.symbol)}</strong>
-          <small><span>Ask</span> {formatPrice(tick?.ask, item.symbol)}</small>
+          <strong>{formatPrice(tick?.bid, item.symbol)}</strong>
+          {tick?.change24h != null && Number.isFinite(tick.change24h) && <small className={tick.change24h > 0 ? 'positive' : tick.change24h < 0 ? 'negative' : ''}>{tick.change24h > 0 ? '+' : tick.change24h < 0 ? '−' : ''}{Math.abs(tick.change24h).toFixed(2)}%</small>}
         </span>
       </button>
       {saved ? <span className="watchlist-saved" title="In your watchlist"><Check/><span className="sr-only">Added to watchlist</span></span> : onRemove ? (
@@ -142,6 +143,8 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
   const setSearchQuery=picker?setPickerQuery:u.setSearchQuery;
   const browsing=picker;
   const [category, setCategory] = useState<WatchlistCategory>("All");
+  // Guided tabs: a short popular list first, the trader's starred markets, or everything.
+  const [scope, setScope] = useState<"popular"|"mine"|"all">("all");
   const [favoritesOnly,setFavoritesOnly]=useState(false);
   const reveal=useWorkspaceStore(s=>s.watchlistReveal);
   const listRef=useRef<HTMLDivElement>(null);
@@ -149,8 +152,8 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
   const [page, setPage] = useState(0);
   const favoriteInFlight = useRef(new Set<string>());
   const [favoriting, setFavoriting] = useState<string[]>([]);
-  useEffect(() => { setPage(0);if(listRef.current)listRef.current.scrollTop=0; }, [category, favoritesOnly, searchQuery, browsing]);
-  useEffect(()=>{if(!picker&&reveal){setCategory('All');setFavoritesOnly(false);setPage(0);setManaging(false);useUIStore.getState().setSearchQuery('');}},[picker,reveal]);
+  useEffect(() => { setPage(0);if(listRef.current)listRef.current.scrollTop=0; }, [category, favoritesOnly, searchQuery, browsing, scope]);
+  useEffect(()=>{if(!picker&&reveal){setScope('all');setCategory('All');setFavoritesOnly(false);setPage(0);setManaging(false);useUIStore.getState().setSearchQuery('');}},[picker,reveal]);
   const [managing, setManaging] = useState(false);
   const [remove, { isLoading: removing }] = useDeleteStockWatchlistMutation();
   const localFavorites=useWorkspaceStore(s=>s.practiceFavorites);
@@ -184,13 +187,14 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
           })),
     [(u.isAuthenticated && !practice), browsing, all.data, watch.data, localFavorites, savedItems],
   );
-  const filtered = filterWatchlist(items,category,favoritesOnly,searchQuery,picker?undefined:reveal?.symbol);
+  const scoped = picker || searchQuery.trim() ? items : scope === "popular" ? items.filter(item => isPopular(item.symbol)) : items;
+  const filtered = filterWatchlist(scoped,category,favoritesOnly || (!picker && !searchQuery.trim() && scope === "mine"),searchQuery,picker?undefined:reveal?.symbol);
   const categoryCounts = new Map(WATCHLIST_CATEGORIES.map(c=>[c,items.filter(item=>(!favoritesOnly||item.isFavorite)&&(c==='All'||watchlistCategory(item)===c)).length]));
   const currentPage = Math.min(page,Math.max(0,Math.ceil(filtered.length/50)-1));
   const visible = filtered.slice(currentPage*50,(currentPage+1)*50);
   const visibleKey=visible.map(item=>item.symbol).join(',');
   useEffect(()=>{
-    if(picker||!reveal||revealedRevision.current===reveal.revision||category!=='All'||favoritesOnly||searchQuery)return;
+    if(picker||!reveal||revealedRevision.current===reveal.revision||category!=='All'||favoritesOnly||searchQuery||scope!=='all')return;
     const row=Array.from(listRef.current?.querySelectorAll<HTMLElement>('[data-symbol]')??[]).find(node=>node.dataset.symbol===reveal.symbol);
     if(!row)return;
     const frame=requestAnimationFrame(()=>{
@@ -199,7 +203,7 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
       revealedRevision.current=reveal.revision;
     });
     return ()=>cancelAnimationFrame(frame);
-  },[picker,reveal,visibleKey,category,favoritesOnly,searchQuery]);
+  },[picker,reveal,visibleKey,category,favoritesOnly,searchQuery,scope]);
   const subscriptionKey = visible
     .map((i) => i.symbol)
     .sort()
@@ -235,7 +239,7 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
         <div>
 
           <h2>
-            {fullPage ? 'My instruments' : browsing ? 'Instruments' : 'Watchlist'} <span className="count">{items.length}</span>
+            {fullPage ? 'My instruments' : browsing ? 'Instruments' : 'Markets'}
           </h2>
         </div>
         <div style={{ display: "flex" }}>
@@ -270,7 +274,7 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
           id={picker ? "instrument-picker-search" : "market-search"}
           type="search"
           aria-label="Search instruments"
-          placeholder="Search markets"
+          placeholder="Search gold, euro, bitcoin…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
@@ -283,6 +287,9 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
         </select>
         <button className="watchlist-favorites-filter" aria-label="Show favorite instruments" aria-pressed={favoritesOnly} onClick={()=>setFavoritesOnly(!favoritesOnly)}><Star/><span>Favorites</span></button>
       </div>
+      {!picker && !fullPage && <div className="segmented market-scope" role="group" aria-label="Which markets">
+        {([["popular","Popular"],["mine","My list"],["all","All"]] as const).map(([key,label]) => <button key={key} type="button" aria-pressed={scope===key} onClick={()=>{setScope(key);setFavoritesOnly(false);setCategory("All");}}>{label}</button>)}
+      </div>}
       {!fullPage && <div className="market-columns">
         <span>
           {browsing
@@ -367,17 +374,18 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
         ) : (
           <div className="empty-state">
             <Search />
-            <strong>No instruments found</strong>
-            <p>Try a symbol or choose another category.</p>
+            <strong>{scope === "mine" && !searchQuery.trim() && !picker ? "Your list is empty" : "No markets found"}</strong>
+            <p>{scope === "mine" && !searchQuery.trim() && !picker ? "Star a market to keep it here." : "Try a name like gold or euro, or another category."}</p>
             <button
               className="text-button"
               onClick={() => {
                 setSearchQuery("");
                 setCategory("All");
                 setFavoritesOnly(false);
+                setScope("all");
               }}
             >
-              Clear filters
+              {scope === "mine" && !searchQuery.trim() && !picker ? "Show all markets" : "Clear filters"}
             </button>
           </div>
         )}
@@ -387,8 +395,11 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
         <div className="preview-label">
           <span className={`status-dot ${feedLive ? "connected" : ""}`} />
           {preview
-            ? practice ? "Practice · simulated prices" : "Preview · illustrative quotes"
-            : feedLive ? "Prices from connected feed" : connection === "connecting" ? "Reconnecting to prices…" : "Prices paused"}
+            ? practice ? "Practice · simulated prices" : "Preview · illustrative prices"
+            : feedLive ? "Prices are live" : connection === "connecting" ? "Reconnecting to prices…" : "Prices paused"}
+        </div>
+        <div className="market-star-hint">
+          <Star aria-hidden="true" />Star a market to keep it in <strong>My list</strong>.
         </div>
       </div>
     </aside>

@@ -34,6 +34,7 @@ import { useTradingStatusPolling } from "@/hooks/useExecutionPolicy";
 import { useInactivityLock } from "@/hooks/useInactivityLock";
 import { startTerminalSession } from "@/lib/portalHandoff";
 import { SessionGate } from "@/components/terminal/SessionGate";
+import { PhoneNav, PhoneTradeBar } from "@/components/terminal/PhoneNav";
 
 function AccountHeader() {
   const m = useAccountMetrics();
@@ -110,16 +111,17 @@ export default function TerminalPage() {
   const resetKey = `${practice}:${generation}:${symbol}`;
   if (access !== "granted") return <SessionGate />;
   return (
-    <div data-density={density} className={`terminal-app terminal-desktop terminal-single-page ${focus ? 'desktop-chart-focused' : ''}`}>
+    <div data-density={density} className={`terminal-app terminal-desktop terminal-single-page terminal-guided ${focus ? 'desktop-chart-focused' : ''}`}>
       <AccountHeader />
       <TradingStatusBanner />
       <OrderReceiptTracker/>
-      <main key={`${practice}:${generation}`} className="unified-workspace" data-activity-only={activityOnly} data-ticket-open={ticketOpen} data-markets-open={marketsOpen} data-activity-expanded={activityExpanded} style={{ '--activity-height': `${activityHeight}px` } as CSSProperties} aria-label="Trading workspace">
+      <main key={`${practice}:${generation}`} className="unified-workspace" data-activity-only={activityOnly} data-ticket-open={ticketOpen} data-markets-open={marketsOpen} data-activity-expanded={activityExpanded} data-phone-panel={panel} style={{ '--activity-height': `${activityHeight}px` } as CSSProperties} aria-label="Trading workspace">
         <section id="workspace-watchlist" className="workspace-watchlist" aria-label="Watchlist" hidden={!marketsOpen || activityOnly}>
           <PanelBoundary name="watchlist" className="markets-panel" resetKey={resetKey}><MarketWatch /></PanelBoundary>
         </section>
         <section id="workspace-chart" className="workspace-chart" aria-label="Price chart" hidden={activityOnly}>
           <PanelBoundary name="chart" className="chart-panel" resetKey={resetKey}><TradingChart /></PanelBoundary>
+          <PhoneTradeBar />
         </section>
         {/* Keep the ticket mounted while tucked away: drafts, confirmations and reconciliation stay alive. */}
         <section id="workspace-ticket" className="workspace-ticket" data-floating={compact} aria-label="Order ticket" hidden={!ticketOpen || activityOnly}>
@@ -132,6 +134,7 @@ export default function TerminalPage() {
         </section>
       </main>
       <AccountSummaryBar />
+      <PhoneNav />
       <PracticeSession />
       <WorkspaceTools />
       <InstrumentPicker />

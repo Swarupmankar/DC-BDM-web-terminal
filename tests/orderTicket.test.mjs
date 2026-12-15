@@ -197,6 +197,7 @@ const mocks={
   '@/lib/contracts':{validateTrade},
   '@/lib/freshness':await import(modules['@/lib/freshness']),
   '@/lib/volume':await import(modules['@/lib/volume']),
+  '@/lib/watchlistView':await import(uri(source('lib/watchlistView.ts'))),
   '@/hooks/useExecutableQuote':{useExecutableQuote:()=>quote},
   '@/lib/risk':await import(uri(source('lib/risk.ts'))),
   '@/components/terminal/OrderReview':{OrderReview:()=>null},
@@ -212,17 +213,22 @@ const mocks={
 };
 const {OrderEntry}=component('components/OrderEntry/OrderEntry.tsx',mocks);
 const renderTicket=()=>renderToStaticMarkup(React.createElement(OrderEntry,{docked:true}));
-test('rendered desktop ticket exposes Market, Limit and Stop, both sides and one final order button for the chosen side',()=>{
+test('rendered guided ticket offers Now and At a price, both sides with plain hints, and one final button for the chosen side',()=>{
   resetSubmit();renderDraft={...renderDraft,...draft,selectedOrderSide:'BUY'};
   let html=renderTicket();
   assert.match(html,/role="group" aria-label="Order type"/);
-  for(const label of ['Market','Limit','Stop']) assert.match(html,new RegExp(`<button type="button" aria-pressed="(true|false)">${label}</button>`));
+  assert.match(html,/<button type="button" aria-pressed="true">Now<\/button>/);
+  assert.match(html,/aria-pressed="false" title="[^"]*">At a price<\/button>/);
+  assert.match(html,/Which way\?/);assert.match(html,/How much\?/);assert.match(html,/Protect it/);
   assert.match(html,/<button type="button" class="ticket-side sell" aria-pressed="false" aria-label="Sell at /);
   assert.match(html,/<button type="button" class="ticket-side buy" aria-pressed="true" aria-label="Buy at /);
+  assert.match(html,/If you think it rises/);assert.match(html,/If you think it falls/);
   assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Sell 0.02 lots XAUUSD"/);
-  assert.match(html,/Buy 0.02 lots at /);
+  assert.match(html,/Buy Gold now/);
+  assert.match(html,/You <strong>buy 0.02 lots of Gold<\/strong> at about/);
   renderDraft={...renderDraft,selectedOrderSide:'SELL'};html=renderTicket();
   assert.match(html,/aria-label="Sell 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Buy 0.02 lots XAUUSD"/);
+  assert.match(html,/Sell Gold now/);
   assert.doesNotMatch(html,/Review buy order|Review &amp; place|Turn on one-click/);
   renderDraft={...renderDraft,selectedOrderSide:'BUY'};
 });
@@ -281,8 +287,10 @@ test('rendered SL/TP disables the order button for the incompatible side and exp
 test('rendered Stop ticket preserves its type, displays the entry rule and blocks the wrong price',()=>{
   resetSubmit();renderDraft={...renderDraft,...draft,orderMode:'PENDING',pendingOrderType:'STOP',pendingEntry:'3990'};
   const html=renderTicket();
-  assert.match(html,/Place buy stop/);assert.match(html,/Buy stop: set the entry above Ask/);
+  assert.match(html,/aria-label="Place buy stop 0.02 lots XAUUSD"/);assert.match(html,/Buy Gold at 3990.00/);
+  assert.match(html,/Buy stop: the price must be above the ask/);
   assert.match(html,/aria-invalid="true"/);assert.match(html,/wrong side/);
+  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Place buy stop/);
 });
 const {OrderResult}=component('components/terminal/OrderResult.tsx',{
   '@/store/useOrderFlow':{useOrderFlow:selectFlow},'@/lib/orderReceipt':await import(receiptURL),

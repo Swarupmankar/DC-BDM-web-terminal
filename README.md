@@ -147,6 +147,26 @@ Use **Indicators** for SMA, EMA, Bollinger Bands and RSI. Periods and band devia
 
 Design and verification notes: `docs/chart-trading-plan.md`.
 
+## Guided layout (round 3, 15 Dec 2026)
+
+On top of the Round 6 tokens, `src/styles/dc-guided.css` (loaded after `dc-round6.css`) and the `terminal-guided`
+class on the page make the terminal one guided flow, with no Movement Markets layout or controls:
+
+- Header: a wide "Search gold, euro, bitcoin…" box, an account health chip ("Healthy", "Keep an eye", "At risk",
+  from `src/lib/accountHealth.ts`), the account, Add funds (client portal) and help.
+- Markets: plain names ("Gold", "Euro") over the symbol, one price and its change, Popular / My list / All, and
+  Dream Capital letter badges instead of flags (`InstrumentIcon`). Search also matches plain names (`watchlistView.ts`).
+- Chart: name, market status and the price in one heading; timeframes in words; Alert me and Tools.
+- Trade panel: 1 Which way? (Sell / Buy with "If you think it falls / rises"), 2 How much? (lots, the units and the
+  funds set aside), 3 Protect it (Limit my loss / Take my profit with dollar amounts), a plain sentence describing
+  the trade, and one button ("Buy Gold now"). "At a price" takes the price and works out limit or stop from where it
+  sits against the market. Validation, the large-order review and halted trading are unchanged.
+- Your trades: open and waiting trades as cards with profit so far, their protection in words, Change protection and
+  Close trade. History stays a table.
+- Bottom strip: health, Worth now, Free to trade, In use, Open trades, Balance (trader terms in the tooltips).
+- Phones: one area at a time with a bottom bar (Markets, Chart, Trade, My trades) and large Sell / Buy under the chart
+  that open the trade steps (they never send an order).
+
 ## Look (Round 6 "Desk", 15 Dec 2026)
 
 The terminal uses the BDM client portal's Round 6 look, direction A from the design canvas page "Web terminal · Round 6 look":

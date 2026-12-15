@@ -5,5 +5,5 @@ import {useWorkspaceStore} from '@/store/useWorkspaceStore';
 
 export function InstrumentPicker() {
   const open=useWorkspaceStore(s=>s.instrumentPickerOpen);
-  return open?<Dialog title="Find an instrument" wide className="instrument-picker-dialog" initialFocus={()=>document.getElementById('instrument-picker-search')} onClose={()=>useWorkspaceStore.getState().setInstrumentPickerOpen(false)}><MarketWatch picker/></Dialog>:null;
+  return open?<Dialog title="Search markets" wide className="instrument-picker-dialog" initialFocus={()=>document.getElementById('instrument-picker-search')} onClose={()=>useWorkspaceStore.getState().setInstrumentPickerOpen(false)}><MarketWatch picker/></Dialog>:null;
 }

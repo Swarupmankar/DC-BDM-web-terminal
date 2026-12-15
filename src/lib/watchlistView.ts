@@ -40,10 +40,40 @@ export function filterWatchlist(items: readonly SymbolItem[], category: Watchlis
   const search = query.trim().toLowerCase();
   const result = items.filter(item => (!favoritesOnly || item.isFavorite)
     && (category === 'All' || watchlistCategory(item) === category)
-    && `${item.symbol} ${item.name}`.toLowerCase().includes(search));
+    && searchText(item.symbol, item.name).includes(search));
   if (revealSymbol && !search && category === 'All' && !favoritesOnly) {
     const at = result.findIndex(item => key(item.symbol) === key(revealSymbol));
     if (at > 0) result.unshift(...result.splice(at, 1));
   }
   return result;
 }
+
+// Everyday names for instruments, used beside the symbol so nobody has to decode "XAUUSD".
+// Display only: orders, subscriptions and the broker always use the symbol.
+const NAMES: Readonly<Record<string, string>> = {
+  XAUUSD: 'Gold', XAGUSD: 'Silver', XPTUSD: 'Platinum', XPDUSD: 'Palladium',
+  EURUSD: 'Euro', GBPUSD: 'Pound', AUDUSD: 'Australian dollar', NZDUSD: 'New Zealand dollar',
+  USDJPY: 'Dollar / Yen', USDCHF: 'Dollar / Franc', USDCAD: 'Dollar / Canadian', EURGBP: 'Euro / Pound',
+  EURJPY: 'Euro / Yen', GBPJPY: 'Pound / Yen',
+  BTCUSD: 'Bitcoin', ETHUSD: 'Ether', SOLUSD: 'Solana', XRPUSD: 'XRP', LTCUSD: 'Litecoin',
+  US30: 'Dow Jones', NAS100: 'Nasdaq 100', US100: 'Nasdaq 100', USTEC: 'Nasdaq 100', SPX500: 'S&P 500', US500: 'S&P 500',
+  GER40: 'Germany 40', UK100: 'UK 100', JP225: 'Japan 225',
+  USOIL: 'US oil', XTIUSD: 'US oil', WTI: 'US oil', UKOIL: 'Brent oil', XBRUSD: 'Brent oil', XNGUSD: 'Natural gas',
+};
+const clean = (symbol: string) => symbol.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** "Gold" for XAUUSD; otherwise the catalogue name's first part ("Euro / US dollar" -> "Euro"), else the symbol. */
+export function plainName(symbol: string, catalogueName?: string | null): string {
+  const known = NAMES[clean(symbol)] ?? NAMES[clean(symbol).replace(/(M|PRO|ECN|RAW)$/, '')];
+  if (known) return known;
+  const name = String(catalogueName ?? '').trim();
+  if (name && name.toUpperCase() !== clean(symbol)) return name.split(' / ')[0];
+  return symbol;
+}
+
+/** Popular markets shown first for new traders. */
+export const POPULAR_SYMBOLS = ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY', 'BTCUSD', 'ETHUSD', 'XAGUSD', 'AUDUSD', 'US30', 'NAS100', 'USOIL'];
+export const isPopular = (symbol: string) => POPULAR_SYMBOLS.includes(clean(symbol));
+
+/** Searchable text: symbol, catalogue name and everyday name ("gold", "euro", "bitcoin"). */
+export const searchText = (symbol: string, name?: string | null) => `${symbol} ${name ?? ''} ${plainName(symbol, name)}`.toLowerCase();

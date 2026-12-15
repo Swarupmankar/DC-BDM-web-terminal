@@ -15,6 +15,7 @@ import {isQuoteExecutable} from '@/lib/freshness';
 import {managementPending,prepareManagement,type ManagementResult} from "@/lib/tradeManagement";
 import {store} from '@/store';
 import { InstrumentIcon } from "@/components/terminal/InstrumentIcon";
+import { plainName } from "@/lib/watchlistView";
 import { PORTAL_SIGN_IN } from "@/lib/portalHandoff";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -38,6 +39,7 @@ import {
   Zap,
   LoaderCircle,
   Clock3,
+  ShieldCheck,
 } from "lucide-react";
 import { useUIStore } from "@/store/useUIStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
@@ -288,9 +290,9 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
                 onClick={() => {u.setBottomTab(t);w.setActivityExpanded(true);setBulkMenu(false);}}
               >
                 {t === "positions"
-                  ? "Positions"
+                  ? docked ? "Open trades" : "Positions"
                   : t === "pending"
-                    ? "Pending"
+                    ? docked ? "Waiting" : "Pending"
                     : t === "history"
                       ? "History"
                       : "Price alerts"}
@@ -304,7 +306,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
           )}
         </div>
         <div className="activity-actions">
-          {(tab==='positions'||tab==='pending')&&<button className="icon-button quick-close-toggle" aria-label={`One-tap close ${oneTapClose.on?'on':'off'}`} aria-pressed={oneTapClose.on} title={`One-tap close ${oneTapClose.on?'on':'off'}`} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/><span>Close {oneTapClose.on?'On':'Off'}</span></button>}
+          {!docked&&(tab==='positions'||tab==='pending')&&<button className="icon-button quick-close-toggle" aria-label={`One-tap close ${oneTapClose.on?'on':'off'}`} aria-pressed={oneTapClose.on} title={`One-tap close ${oneTapClose.on?'on':'off'}`} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/><span>Close {oneTapClose.on?'On':'Off'}</span></button>}
           {tab !== 'alerts' && <button className="icon-button" title="Search and filter activity" aria-label="Search and filter activity" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}><Search /></button>}
           {tab !== "alerts" && (
             <label className="activity-filter" title="Show only the instrument on the chart">
@@ -462,13 +464,61 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
                   ? "No trade history yet"
                   : tab === "pending"
                     ? "No pending orders"
-                    : "No open positions"}
+                    : docked ? "No open trades" : "No open positions"}
               </strong>
               <p>
-                {allRecords.length ? "Clear the search, change the period or show all instruments." : `Your ${tab === "history" ? "completed trades" : "orders"} will appear here.`}
+                {allRecords.length ? "Clear the search, change the period or show all instruments." : docked && tab === "positions" ? "Choose a market, then use Trade on the right to open one." : `Your ${tab === "history" ? "completed trades" : "orders"} will appear here.`}
               </p>
               {allRecords.length > 0 && <button className="text-button" onClick={()=>{setQuery('');setStatus('all');setPeriod('all');setSymbolOnly(false);}}>Clear filters</button>}
             </div>
+          </div>
+        ) : docked && tab !== "history" ? (
+          <div className="trade-cards">
+            {records.map((o) => {
+              const pnl = pnlOf(o);
+              const sending = awaitingMarketFill(o);
+              const progress = managementProgressLabel(managementResults[String(o.id)]);
+              const waiting = tab === "pending";
+              const buy = String(o.orderType).includes("BUY");
+              const sl = Number(o.sl ?? o.stopLoss) || undefined, tp = Number(o.tp ?? o.takeProfit) || undefined;
+              const live = ["OPEN", "PENDING"].includes(String(o.orderStatus ?? o.status));
+              const lots = formatLots(String(o.orderStatus ?? o.status) === "SENDING" ? o.lotSizeStore ?? o.lotSize : o.lotSize ?? o.volume);
+              const name = plainName(o.symbol, instrument(o.symbol).name);
+              const protection = sl && tp ? `Stops a loss at ${formatPrice(sl, o.symbol)} · takes profit at ${formatPrice(tp, o.symbol)}`
+                : sl ? `Stops a loss at ${formatPrice(sl, o.symbol)} · no take profit`
+                : tp ? `Takes profit at ${formatPrice(tp, o.symbol)} · no stop loss` : "No protection set";
+              const closeBlocked = !waiting ? closedMarket(o) : undefined;
+              return (
+                <article key={o.exitRowId ?? String(o.id)} className={`trade-card ${w.selectedTradeId === String(o.id) ? "is-selected" : ""}`} aria-label={`${name} ${buy ? "buy" : "sell"} ${lots} lots`}>
+                  <div className="trade-card-top">
+                    <InstrumentIcon symbol={o.symbol} />
+                    <button className="trade-card-name" onClick={() => viewInstrument(o.symbol, String(o.id))} aria-label={`Show ${name} trade on the chart`}>
+                      <strong>{name}<span className={`side-tag ${buy ? "positive" : "negative"}`}>{waiting ? String(o.orderType).replace("_", " ").toLowerCase() : buy ? "Buy" : "Sell"}</span></strong>
+                      <small>{lots} lots{sending ? " requested" : ""} · {waiting ? "waiting for" : "opened at"} {formatPrice(sending ? undefined : orderEntry(o), o.symbol)}</small>
+                    </button>
+                    <span className="trade-card-pnl">
+                      {waiting ? <><strong>{formatPrice(currentPrice(o), o.symbol)}</strong><small>price now</small></>
+                        : <><strong className={pnl > 0 ? "positive" : pnl < 0 ? "negative" : ""}>{sending ? "—" : money(pnl, true)}</strong><small>{o.priced === false ? "not live" : "so far"}</small></>}
+                    </span>
+                  </div>
+                  <p className="trade-card-protect"><ShieldCheck aria-hidden="true" />{protection}</p>
+                  {sending ? <span className="row-working" role="status"><LoaderCircle className="spin" />Awaiting fill</span> : <div className="trade-card-actions">
+                    <button className="button button-outline" aria-label={`Edit order ${o.id}`} title={waiting ? "Change the price or protection" : "Change stop loss and take profit"}
+                      disabled={!canManage || busy || requestInFlight || !!progress || !live}
+                      onClick={() => { setError(""); openTradeManagement(o, "edit", practice); }}>
+                      <SlidersHorizontal />{waiting ? "Change order" : "Change protection"}
+                    </button>
+                    <button className="button button-outline row-close" aria-label={`${waiting ? "Cancel" : "Close"} order ${o.id}`} title={closeBlocked || (waiting ? "Cancel this order" : "Close this trade")}
+                      disabled={!canManage || busy || requestInFlight || !!progress || !live || !!closeBlocked}
+                      onClick={() => { setError(""); void quick.exit(o, waiting ? "cancel" : "close"); }}>
+                      {progress ? (managementResults[String(o.id)]?.status === "unconfirmed" ? <Clock3 /> : <LoaderCircle className="spin" />) : null}{progress || (waiting ? "Cancel order" : "Close trade")}
+                    </button>
+                    {quick.enabled && !waiting && <button className="icon-button row-reduce" title={closeBlocked ?? "Close part of this trade"} aria-label={`Reduce position ${o.id}`} disabled={!canManage || busy || requestInFlight || !!progress || !!closeBlocked} onClick={() => openTradeManagement(o, "close", practice)}><Minimize2 /></button>}
+                    <button className="icon-button" aria-label={`Details for order ${o.id}`} title="Trade details" onClick={() => inspectTrade(o)}><Info /></button>
+                  </div>}
+                </article>
+              );
+            })}
           </div>
         ) : (
           <div className="table-scroll">

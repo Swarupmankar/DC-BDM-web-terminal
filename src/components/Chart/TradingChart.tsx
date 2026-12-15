@@ -35,6 +35,8 @@ import { isQuoteExecutable, closeBlockedReason } from '@/lib/freshness';
 import type { Order } from '@/types/trading';
 import type { OrderChanges } from '@/lib/connectedOrders';
 import { InstrumentIcon } from '@/components/terminal/InstrumentIcon';
+import { plainName } from '@/lib/watchlistView';
+import { isMarketClosed } from '@/lib/freshness';
 import { usePracticeStore } from '@/store/usePracticeStore';
 import { useChartSettings } from '@/store/useChartSettings';
 import { STUDY_INFO, type StudyKey } from '@/lib/indicators';
@@ -43,14 +45,15 @@ import type { PriceTick } from '@/types/trading';
 import { useChartEngine, CHART_FONT_SIZE, type ChartEngine } from './useChartEngine';
 import { IndicatorPanel } from './IndicatorPanel';
 import { InstrumentTabs } from '@/components/terminal/InstrumentTabs';
-import { ChartTradeControls } from './ChartTradeControls';
 import {ChartLoading} from './ChartLoading';
 import { ChartAttribution } from './ChartAttribution';
 import { managementPreviewLevels } from '@/lib/chartOverlayLayout';
 import { ChartPendingEntry } from './ChartPendingEntry';
-import { ChartPositionDock } from './ChartPositionDock';
 import { ChartPositionOverlay } from './ChartPositionOverlay';
 import '@/styles/chart-live.css';
+// Plain timeframe names; the shorter list is shown first and the rest stay one tap away.
+const TIMEFRAME_NAMES: Record<string, string> = { '1m': '1 min', '5m': '5 min', '10m': '10 min', '15m': '15 min', '30m': '30 min', '1h': '1 hour', '2h': '2 hours', '4h': '4 hours', '1D': 'Day', '1W': 'Week', '1M': 'Month' };
+const GUIDED_TIMEFRAMES = ['5m', '15m', '1h', '4h', '1D', '1W'];
 // Whether the quote is older than CHART_STALE_MS, checked every second; re-renders only when it flips.
 function useQuoteStale(quote: PriceTick | undefined, enabled: boolean) {
     const [stale, setStale] = useState(false);
@@ -248,15 +251,15 @@ export function TradingChart() {
     return <section className="chart-panel panel interactive-chart">
   <InstrumentTabs/>
   <div className="chart-overview">
-  <div className="instrument-heading"><div className="instrument-title"><InstrumentIcon symbol={symbol}/><div><h1>{symbol}<span className="instrument-class">{meta.category}</span></h1><p>{meta.name}</p></div></div><div className="instrument-quote"><strong>{formatPrice(quote?.bid, symbol)}</strong><span className="muted">{practice ? 'Practice bid' : 'Bid price'}</span></div><button className="icon-button alert-shortcut" aria-label={`Create ${symbol} price alert`} onClick={() => w.setAlertOpen(true)}><Bell /></button></div>
-  <ChartTradeControls symbol={symbol} picking={picking} onPickToggle={() => { setPicking(true); }} onClearPick={clearPick}/>
+  <div className="instrument-heading guided-heading"><div className="instrument-title"><InstrumentIcon symbol={symbol} size="lg"/><div><h1>{plainName(symbol, meta.name)}<span className="instrument-symbol">{symbol}</span></h1><p className={`market-status ${practice || !isMarketClosed(quote, serverNow()) ? 'is-open' : 'is-closed'}`}>{practice ? 'Practice · simulated prices' : isMarketClosed(quote, serverNow()) ? 'Market closed' : 'Market open'}</p></div></div><div className="instrument-quote"><strong>{formatPrice(quote?.bid, symbol)}</strong>{quote?.change24h != null && Number.isFinite(quote.change24h) ? <span className={quote.change24h > 0 ? 'positive' : quote.change24h < 0 ? 'negative' : 'muted'}>{quote.change24h > 0 ? '+' : quote.change24h < 0 ? '−' : ''}{Math.abs(quote.change24h).toFixed(2)}% <span className="muted">{practice ? 'in practice' : 'today'}</span></span> : <span className="muted">{practice ? 'Practice price' : 'Sell price'}</span>}</div></div>
   </div>
-  <div className="chart-toolbar"><label className="compact-timeframe"><span>Timeframe</span><select aria-label="Chart timeframe" value={tf} onChange={e => { setHover(undefined); u.setActiveTimeframe(e.target.value); }}>{Object.keys(TIMEFRAMES).map(t => <option key={t} value={t}>{t}</option>)}</select></label><div className="timeframes" aria-label="Chart timeframe">{Object.keys(TIMEFRAMES).map(t => <button key={t} aria-pressed={tf === t} onClick={() => { setHover(undefined); u.setActiveTimeframe(t); }}>{t}</button>)}</div><div className="chart-controls"><button className="icon-button" aria-label={`Switch to ${u.chartType === 'candles' ? 'line' : 'candlestick'} chart`} title="Chart style" onClick={() => u.setChartType(u.chartType === 'candles' ? 'line' : 'candles')}>{u.chartType === 'candles' ? <ChartCandlestick /> : <ChartLine />}</button><button className="chart-indicators-button" aria-label={`Chart indicators${active.length ? ` · ${active.length} active` : ''}`} title="Chart indicators" onClick={() => setIndicatorOpen(true)}><SlidersHorizontal />Indicators{active.length > 0 && <span>{active.length}</span>}</button><button className="icon-button" aria-label="Fit all trades on chart" title="Fit all positions and pending entries" disabled={!positions.length} onClick={()=>engine?.fitLevels(positions.map(order=>order.openPrice))}><LocateFixed /></button><button className="icon-button chart-capture" aria-label="Download chart snapshot" onClick={snapshot}><Camera /></button><button className="icon-button" aria-label={w.focusChart ? 'Exit chart focus' : 'Focus chart'} onClick={() => w.setFocus(!w.focusChart)}>{w.focusChart ? <Minimize2 /> : <Maximize2 />}</button></div></div>
+  <div className="chart-toolbar"><label className="compact-timeframe"><span>Timeframe</span><select aria-label="Chart timeframe" value={tf} onChange={e => { setHover(undefined); u.setActiveTimeframe(e.target.value); }}>{Object.keys(TIMEFRAMES).map(t => <option key={t} value={t}>{TIMEFRAME_NAMES[t] ?? t}</option>)}</select></label><div className="timeframes" aria-label="Chart timeframe">{Object.keys(TIMEFRAMES).map(t => <button key={t} aria-pressed={tf === t} title={TIMEFRAME_NAMES[t] ?? t} className={GUIDED_TIMEFRAMES.includes(t) ? 'is-common' : 'is-extra'} onClick={() => { setHover(undefined); u.setActiveTimeframe(t); }}>{TIMEFRAME_NAMES[t] ?? t}</button>)}</div><div className="chart-controls"><button className="chart-alert-button" aria-label={`Create ${symbol} price alert`} title="Tell me when the price reaches a level" onClick={() => w.setAlertOpen(true)}><Bell />Alert me</button><button className="icon-button" aria-label={`Switch to ${u.chartType === 'candles' ? 'line' : 'candlestick'} chart`} title="Chart style" onClick={() => u.setChartType(u.chartType === 'candles' ? 'line' : 'candles')}>{u.chartType === 'candles' ? <ChartCandlestick /> : <ChartLine />}</button><button className="chart-indicators-button" aria-label={`Chart indicators${active.length ? ` · ${active.length} active` : ''}`} title="Chart indicators" onClick={() => setIndicatorOpen(true)}><SlidersHorizontal />Tools{active.length > 0 && <span>{active.length}</span>}</button><button className="icon-button" aria-label="Fit all trades on chart" title="Fit all positions and pending entries" disabled={!positions.length} onClick={()=>engine?.fitLevels(positions.map(order=>order.openPrice))}><LocateFixed /></button><button className="icon-button chart-capture" aria-label="Download chart snapshot" onClick={snapshot}><Camera /></button><button className="icon-button" aria-label={w.focusChart ? 'Exit chart focus' : 'Focus chart'} title={w.focusChart ? 'Back to the full screen' : 'Make the chart bigger'} onClick={() => w.setFocus(!w.focusChart)}>{w.focusChart ? <Minimize2 /> : <Maximize2 />}</button></div></div>
 
 
 
   <div className={`interactive-chart-plot ${picking ? 'is-picking' : ''}`}>
   <ChartReadout ref={readout} symbol={symbol} timeframe={tf} latest={latestCandle || candles.at(-1)} studies={studies} onRemove={k => update(k, { enabled: false })}/>
+   {picking && <div className="chart-pick-banner" role="status"><span>Tap the chart at the price you want</span><button className="text-button" onClick={clearPick}>Cancel</button></div>}
    <div ref={host} className="chart-canvas" aria-label={`${symbol} ${tf} chart${practice ? ' — simulated practice prices' : ''}`} role="img"/>
    <ChartPositionOverlay engine={engine} order={selected} orders={positions} onSelect={w.selectTrade} visible={w.showTrades} extraLines={extraLines} onEdit={editSelected} onReview={(view,level,price)=>openTradeManagement(view,'edit',true,level==='entry'?shiftPendingEntry(view.openPrice,price,view,meta.digits):{[level]:price},level)} connected={connected}/>
    {pickedPrice !== null && <ChartPendingEntry engine={engine} price={pickedPrice} symbol={symbol} onChange={changeDraftPrice} onCancel={clearPick}/>}
@@ -266,13 +269,6 @@ export function TradingChart() {
    {!loadingHistory && (historyFailed || missing) && !latestCandle && <div className="chart-message"><strong>{historyFailed ? 'Price history unavailable' : 'No history for this instrument'}</strong><button className="button button-outline" onClick={historical.refresh}>Retry chart</button></div>}
   </div>
   <div className={`rsi-pane ${studies.rsi.enabled ? 'is-visible' : ''}`}><span className="rsi-pane-label">RSI {studies.rsi.period}</span><div ref={rsiHost} className="rsi-canvas" role="img" aria-label="Relative strength index chart"/></div>
-  {selected && w.showTrades && <ChartPositionDock order={selected} orders={positions} onSelect={w.selectTrade} onEdit={editSelected} busy={tradeBusy} progress={tradeProgress} quickClose={quick.enabled} connected={connected && {pnl:connected.pnl(selected),canManage:connected.canManage,closeBlocked:closeBlockedReason(selected.symbol,livePrices[selected.symbol],feedConnected,serverNow())}} onReduce={()=>{
-    const raw=practice?selected:connectedOrders.find(o=>String(o.id)===selected.id);
-    if(raw)openTradeManagement(raw,'close',practice);
-  }} onClose={()=>{
-    const raw=practice?selected:connectedOrders.find(o=>String(o.id)===selected.id);
-    if(raw)void quick.exit(raw,selected.status==='PENDING'?'cancel':'close');
-  }} onFit={()=>engine?.fitLevels([selected.openPrice,selected.sl,selected.tp,...(managementPreview?.id===selected.id?Object.values(managementPreview.changes):[])].filter((p):p is number=>p!==undefined))}/>}
   <div className="interactive-chart-caption">{!preview && <button className="text-button" title={`${historical.candles.length} candles loaded`} disabled={historical.loading || !historical.more} onClick={historical.older}>{historical.loading ? "Loading history…" : historical.more ? "Load older candles" : "No more history"}</button>}<span title={routingError || historical.error}>{routingError || historical.error || ""}</span><span>{practice ? 'Practice · simulated prices' : preview ? 'Illustrative preview' : DEVELOPMENT_FEED ? 'Development feed' : 'Connected prices'}</span><ChartAttribution/><span>{selected && w.showTrades ? 'Drag SL / TP handles to adjust · ' : ''}UTC · FX day: 17:00 New York</span></div>
   {indicatorOpen && <IndicatorPanel onClose={() => setIndicatorOpen(false)}/>}
  </section>;
