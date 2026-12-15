@@ -1,18 +1,14 @@
 "use client";
 import { useSessionServices } from "@/store/useSessionServices";
-import { AccountSummaryBar } from "@/components/terminal/AccountSummaryBar";
-import { ActivityDivider } from "@/components/terminal/ActivityDivider";
-import { useTicketVisibility } from '@/hooks/useTicketVisibility';
 import { OrderReceiptTracker } from "@/components/terminal/OrderReceipt";
 import { InstrumentPicker } from "@/components/terminal/InstrumentPicker";
-import { useEffect, useRef, type CSSProperties } from "react";
-import { PanelRightClose } from 'lucide-react';
+import { useEffect } from "react";
 import { Header } from "@/components/Header/Header";
-import { MarketWatch } from "@/components/MarketWatch/MarketWatch";
+import { MarketsPanel } from "@/components/xt/MarketsPanel";
+import { AccountCard, StatusBar } from "@/components/xt/AccountCard";
 import { TradingChart } from "@/components/Chart/TradingChart";
 import { PositionsTable } from "@/components/PositionsTable/PositionsTable";
 import { TradingTicket } from "@/components/terminal/TradeManagementTicket";
-import {useTradeManagement} from '@/store/useTradeManagement';
 import { DepositModal } from "@/components/DepositModal/DepositModal";
 import { WorkspaceTools } from "@/components/terminal/WorkspaceTools";
 import { PanelBoundary } from "@/components/terminal/PanelBoundary";
@@ -49,26 +45,11 @@ export default function TerminalPage() {
   const access = useUIStore(s => s.access);
   const symbol = useUIStore(s => s.activeSymbol);
   const panel = useWorkspaceStore(s => s.panel);
-  const tab = useUIStore(s => s.bottomTab);
-  const activityHeight = useWorkspaceStore(s => s.activityHeight);
   const activityExpanded = useWorkspaceStore(s => s.activityExpanded);
   const activityOnly = useWorkspaceStore(s => s.activityMaximized);
-  const marketsOpen = useWorkspaceStore(s => s.marketsOpen);
-  const {visible: ticketOpen, compact} = useTicketVisibility();
-  const draftVersion = useUIStore(s => s.orderDraftVersion);
-  const managementKey=useTradeManagement(s=>s.selection?.key);
   const density = useWorkspaceStore(s => s.density);
   const focus = useWorkspaceStore(s => s.focusChart);
   const alerts = useWorkspaceStore(s => s.alerts);
-  const hasMounted = useRef(false);
-  useEffect(() => {
-    if (!hasMounted.current) { hasMounted.current = true; return; }
-    // Small windows stack the same panels; actions reveal their target without replacing the page.
-    if (!window.matchMedia('(max-width: 759px)').matches || panel === 'trade') return;
-    const target = panel === 'activity' ? 'workspace-activity' : panel === 'chart' ? 'workspace-chart' : 'workspace-watchlist';
-    const frame = requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'nearest' }));
-    return () => cancelAnimationFrame(frame);
-  }, [panel, tab, draftVersion, managementKey, ticketOpen, activityExpanded, marketsOpen]);
   useEffect(() => {
     // A portal Trade link or saved session; otherwise show the account-entry screen.
     void startTerminalSession();
@@ -113,32 +94,29 @@ export default function TerminalPage() {
   const resetKey = `${practice}:${generation}:${symbol}`;
   if (access !== "granted") return <SessionGate />;
   return (
-    <div data-density={density} className={`terminal-app terminal-desktop terminal-single-page terminal-guided terminal-calm ${focus ? 'desktop-chart-focused' : ''}`}>
+    <div data-density={density} className={`xt ${focus ? 'is-focus' : ''}`} data-view={activityOnly ? 'activity' : 'trade'} data-panel={panel} data-trades={activityExpanded ? 'open' : 'closed'}>
       <AccountHeader />
-      <TradingStatusBanner />
+      <div className="xt-banner"><TradingStatusBanner /></div>
       <OrderReceiptTracker/>
-      <div className="terminal-body">
       <SideRail />
-      <main key={`${practice}:${generation}`} className="unified-workspace" data-activity-only={activityOnly} data-ticket-open={ticketOpen} data-markets-open={marketsOpen} data-activity-expanded={activityExpanded} data-phone-panel={panel} style={{ '--activity-height': `${activityHeight}px` } as CSSProperties} aria-label="Trading workspace">
-        <section id="workspace-watchlist" className="workspace-watchlist" aria-label="Watchlist" hidden={!marketsOpen || activityOnly}>
-          <PanelBoundary name="watchlist" className="markets-panel" resetKey={resetKey}><MarketWatch /></PanelBoundary>
+      <main key={`${practice}:${generation}`} className="xt-main" aria-label="Trading workspace">
+        <section id="workspace-watchlist" className="xt-panel xt-markets" aria-label="Markets">
+          <PanelBoundary name="markets" className="xt-fill" resetKey={resetKey}><MarketsPanel /></PanelBoundary>
         </section>
-        <section id="workspace-chart" className="workspace-chart" aria-label="Price chart" hidden={activityOnly}>
-          <PanelBoundary name="chart" className="chart-panel" resetKey={resetKey}><TradingChart /></PanelBoundary>
+        <section id="workspace-chart" className="xt-panel xt-chart" aria-label="Price chart">
+          <PanelBoundary name="chart" className="xt-fill" resetKey={resetKey}><TradingChart /></PanelBoundary>
           <PhoneTradeBar />
         </section>
-        {/* Keep the ticket mounted while tucked away: drafts, confirmations and reconciliation stay alive. */}
-        <section id="workspace-ticket" className="workspace-ticket" data-floating={compact} aria-label="Order ticket" hidden={!ticketOpen || activityOnly}>
-          <div className="ticket-visibility-control"><button className="text-button" onClick={() => { useWorkspaceStore.getState().closeOrderTicket(); document.querySelector<HTMLButtonElement>('.workspace-ticket-toggle')?.focus(); }}><PanelRightClose />Hide ticket</button></div>
-          <PanelBoundary name="order ticket" className="order-panel" resetKey={resetKey}><TradingTicket /></PanelBoundary>
+        {/* Keep the ticket mounted: drafts, confirmations and reconciliation stay alive. */}
+        <section id="workspace-ticket" className="xt-side" aria-label="Order ticket">
+          <div className="xt-panel xt-order"><PanelBoundary name="order ticket" className="xt-fill" resetKey={resetKey}><TradingTicket /></PanelBoundary></div>
+          <div className="xt-panel xt-account-panel"><AccountCard /></div>
         </section>
-        <ActivityDivider />
-        <section id="workspace-activity" className="workspace-activity" aria-label="Positions and history">
-          <PanelBoundary name="activity panel" className="activity-panel" resetKey={resetKey}><PositionsTable docked /></PanelBoundary>
+        <section id="workspace-activity" className="xt-panel xt-trades" aria-label="Positions and history">
+          <PanelBoundary name="activity panel" className="xt-fill" resetKey={resetKey}><PositionsTable docked /></PanelBoundary>
         </section>
       </main>
-      </div>
-      <AccountSummaryBar />
+      <StatusBar />
       <PhoneNav />
       <PracticeSession />
       <WorkspaceTools />

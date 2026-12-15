@@ -191,3 +191,13 @@ Less on screen and quicker to trade. Styles are in `src/styles/dc-calm.css`, sco
 - The trade panel has Sell / Buy with prices, Amount, stop loss and take profit side by side, and one button. A single line underneath reads "Risk $X to make $Y".
 - Open trades show as one row each, with Edit and Close.
 - The phone bar has Trade, Markets, Trades and Account.
+
+## Clean rebuild (round 5, 15 Dec 2026)
+
+The trading screen was rebuilt from scratch on one stylesheet, `src/styles/xt.css` (root class `xt`).
+The old `dc-guided.css` and `dc-calm.css` were removed, and the old layout root classes no longer match.
+
+- Desktop: top bar, side menu, markets list | chart | order form with account card, trades under the chart, status line.
+- Below 1000px: one section at a time with the bottom tabs (Trade, Markets, Trades, Account) and a Sell/Buy bar.
+- New components: `src/components/xt/MarketsPanel.tsx` (markets list, favourites) and `src/components/xt/AccountCard.tsx` (account card, status bar).
+- Trading logic, safety checks and data are unchanged. Deposit and withdraw still open the client portal only.

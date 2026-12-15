@@ -190,35 +190,35 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
     : !policy.canPlaceSymbol(symbol) ? `Trading in ${symbol} is paused.`
     : !quoteReady ? "Waiting for a fresh quote…" : null;
   return (
-    <aside className="order-panel panel">
-      <div className="panel-heading guided-ticket-heading">
+    <aside className="xt-ticket">
+      <div className="xt-ticket-head">
         <div>
           <h2>{resultVisible ? "Order status" : review ? "Review large order" : <>Trade {name}<span className="ticket-heading-symbol">{symbol}</span></>}</h2>
-          <span className="ticket-mode">{practice ? "Practice · virtual funds" : activeAccount ? `${accountKindLabel(activeAccount.kind)} · ${activeAccount.username}` : "No account connected"}</span>
+          <span className="xt-ticket-sub">{practice ? "Practice · virtual funds" : activeAccount ? `${accountKindLabel(activeAccount.kind)} · ${activeAccount.username}` : "No account connected"}</span>
         </div>
-        {!resultVisible && !review && <div className="segmented ticket-kind" role="group" aria-label="Order type">
+        {!resultVisible && !review && <div className="xt-seg" role="group" aria-label="Order type">
           <button type="button" aria-pressed={kind === 'MARKET'} onClick={() => chooseKind('MARKET')}>Now</button>
           <button type="button" aria-pressed={kind !== 'MARKET'} title="Wait until the price reaches a level you choose" onClick={() => { if (kind === 'MARKET') chooseKind('LIMIT'); }}>At a price</button>
         </div>}
         {!docked && <button className="icon-button" aria-label="Close order ticket" disabled={submitting || inFlight} onClick={()=>{setReview(null);w.closeOrderTicket();u.setPickingEntry(false);}}><X/></button>}
       </div>
       {resultVisible ? <OrderResult onBack={()=>{setShowResult(false);setError('');}}/> : !review && <>
-      <fieldset className="order-scroll ticket-fields guided-steps" disabled={locked}>
+      <fieldset className="xt-ticket-body" disabled={locked}>
         {receipt && receipt.request.symbol === symbol && !resultVisible && <div className={`ticket-confirmed-inline ${confirmed?'':receiptUncertain?'is-uncertain':'is-working'}`} role="status"><strong>{confirmed?<CheckCircle2/>:receiptUncertain?<CircleAlert/>:<RefreshCw className="spin"/>}{receiptCopy(receipt).title}{receipt.id?` · #${receipt.id}`:''}</strong><span>{receipt.request.orderType} {receipt.request.lotSize} {receipt.request.symbol}{receipt.fillPrice!=null?` · ${formatPrice(receipt.fillPrice,receipt.request.symbol)}`:''}</span>{!confirmed&&<small>{receiptCopy(receipt).message}</small>}</div>}
         {error && <p ref={errorRef} tabIndex={-1} className="form-error ticket-error" role="alert">{error}</p>}
-        <section className="guided-step" aria-labelledby="step-way">
+        <section className="xt-field" aria-labelledby="step-way">
           <h3 id="step-way" className="sr-only">Buy or sell</h3>
-          <div className="ticket-sides" role="group" aria-label="Side">
+          <div className="xt-sides" role="group" aria-label="Side">
             {(['SELL', 'BUY'] as const).map(s => <button key={s} type="button" className={`ticket-side ${s.toLowerCase()}`} aria-pressed={side === s} aria-label={`${s === 'BUY' ? 'Buy' : 'Sell'} at ${formatPrice(s === 'BUY' ? quote?.ask : quote?.bid, symbol)}`} onClick={() => chooseSide(s)}>
               <span>{s === 'BUY' ? 'Buy' : 'Sell'}</span><strong>{formatPrice(s === 'BUY' ? quote?.ask : quote?.bid, symbol)}</strong>
             </button>)}
           </div>
         </section>
         {u.orderMode === "PENDING" && (
-          <section className="guided-step pending-fields" aria-labelledby="step-price">
+          <section className="xt-field xt-pending" aria-labelledby="step-price">
             <h3 id="step-price">At what price?</h3>
             <label className="sr-only" htmlFor="pending-entry">{side === 'BUY' ? 'Buy' : 'Sell'} when the price reaches</label>
-            <span className="input-with-action">
+            <span className="xt-input-action">
               <input
                 id="pending-entry"
                 type="number"
@@ -232,18 +232,18 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
               />
               <button type="button" title="Suggest a price just beyond the current one" aria-label="Suggest valid pending entry" disabled={!reference} onClick={() => {const price=pendingPriceSuggestion(side,pendingType,quote,instrument(symbol).digits??5);if(price!=null)setEntry(String(price));}}><Crosshair /></button>
             </span>
-            <button className="text-button ticket-chart-pick" onClick={()=>{u.setPickingEntry(true);w.setFocus(false);}}><Crosshair/>Pick the price on the chart</button>
-            <p className="pending-type" id="pending-entry-rule">
+            <button className="xt-link ticket-chart-pick" onClick={()=>{u.setPickingEntry(true);w.setFocus(false);}}><Crosshair/>Pick the price on the chart</button>
+            <p className="xt-hint" id="pending-entry-rule">
               {entryPrice > 0 ? `Opens if the price ${triggerWord} to ${formatPrice(entryPrice, symbol)}. ` : ''}<span className="muted">{entryRule.sideName} {pendingType.toLowerCase()}: the price must be {entryRule.direction} the {entryRule.quoteName.toLowerCase()} ({formatPrice(reference,symbol)}).</span>
             </p>
             {pendingIssue && <p className="form-error" role="status">{pendingIssue}</p>}
           </section>
         )}
-        <section className="guided-step" aria-labelledby="step-size">
+        <section className="xt-field" aria-labelledby="step-size">
           <h3 id="step-size"><label htmlFor="lot-volume">Amount</label><small>{units ? `≈ ${units.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${unitLabel}` : ''}{risk.margin !== undefined ? `${units ? ' · ' : ''}${usd(risk.margin)} set aside` : ''}</small></h3>
-          <div className="volume-control">
+          <div className="xt-stepper">
             <button type="button" aria-label="Decrease volume" onClick={() => setVolume(String(stepVolume(Number(volume), limits, -1)))}><Minus /></button>
-            <span className="volume-value">
+            <span className="xt-stepper-value">
               <input id="lot-volume" type="number" inputMode="decimal" min={min} step={step} max={limits.max} value={volume} aria-describedby="volume-help" onChange={(e) => lotTyping(e.target.value) && setVolume(e.target.value)} />
               <span aria-hidden="true">lots</span>
             </span>
@@ -251,7 +251,7 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
           </div>
           <p className="sr-only" id="volume-help">{formatLots(limits.min)} to {formatLots(limits.max)} lots</p>
         </section>
-        <section className="guided-step ticket-risk" aria-labelledby="step-protect">
+        <section className="xt-field xt-protect" aria-labelledby="step-protect">
           <h3 id="step-protect">Stop loss &amp; take profit
             <label className="switch">
               <input aria-label="Enable stop loss and take profit" type="checkbox" checked={u.enableTPSL} onChange={(e) => u.setEnableTPSL(e.target.checked)} />
@@ -259,18 +259,18 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             </label>
           </h3>
           {u.enableTPSL ? (
-            <div className="protect-rows protect-grid">
-              <label className="protect-field">
+            <div className="xt-protect-grid">
+              <label className="xt-protect-field">
                 <span>Stop loss</span>
                 <input type="number" inputMode="decimal" step="any" value={u.stopLoss} onChange={(e) => u.setStopLoss(e.target.value)} placeholder="Price" aria-label="Stop loss" />
                 <small className={`risk-hint ${risk.atStop !== undefined ? "negative" : ""}`}>{u.stopLoss ? usd(risk.atStop, true) : "Not set"}</small>
               </label>
-              <label className="protect-field">
+              <label className="xt-protect-field">
                 <span>Take profit</span>
                 <input type="number" inputMode="decimal" step="any" value={u.takeProfit} onChange={(e) => u.setTakeProfit(e.target.value)} placeholder="Price" aria-label="Take profit" />
                 <small className={`risk-hint ${risk.atTarget !== undefined ? "positive" : ""}`}>{u.takeProfit ? usd(risk.atTarget, true) : "Not set"}</small>
               </label>
-              <details className="ticket-extra"><summary>Size it from what you'd risk</summary><div className="risk-size">
+              <details className="xt-risk-size"><summary>Size it from what you'd risk</summary><div className="risk-size">
                 <label htmlFor="risk-amount">I'd risk</label>
                 <span className="input-with-prefix"><span>$</span><input id="risk-amount" type="number" inputMode="decimal" min="0" step="any" placeholder="Amount" value={riskAmount} onChange={(e) => setRiskAmount(e.target.value)} /></span>
                 <button type="button" className="button button-outline" disabled={!riskAmount} onClick={sizeByRisk}>Set size</button>
@@ -279,7 +279,7 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
           ) : null}
         </section>
       </fieldset>
-      <div className="order-bottom">
+      <div className="xt-ticket-foot">
         {!practice && u.isAuthenticated && policy.reason && (
           <div className="execution-notice">
             <LockKeyhole />
@@ -298,15 +298,15 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             </span>
           </div>
         )}
-        {u.orderMode==='MARKET' ? <div className="ticket-market-actions">
-          <button className={`button place-order ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!sideIssues[side]} aria-label={`${needsReview(Number(volume))?'Review ':''}${side==='BUY'?'Buy':'Sell'} ${Number(volume)||0} lots ${symbol}`} aria-describedby="ticket-side-hint">
+        {u.orderMode==='MARKET' ? <div className="xt-submit">
+          <button className={`xt-place ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!sideIssues[side]} aria-label={`${needsReview(Number(volume))?'Review ':''}${side==='BUY'?'Buy':'Sell'} ${Number(volume)||0} lots ${symbol}`} aria-describedby="ticket-side-hint">
             {needsReview(Number(volume))?'Review: ':''}{side==='BUY'?'Buy':'Sell'} {formatLots(lots)} lots of {name}
           </button>
           <small id="ticket-side-hint" className="ticket-side-hint">{quoteReady && specReady ? sideIssues[side] ?? '' : 'Waiting for live prices'}</small>
-        </div> : <button className={`button full-width place-order ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!check(draft)} aria-label={`${needsReview(Number(volume))?'Review':'Place'} ${side.toLowerCase()} ${pendingType.toLowerCase()} ${Number(volume)||0} lots ${symbol}`}>
+        </div> : <button className={`xt-place ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!check(draft)} aria-label={`${needsReview(Number(volume))?'Review':'Place'} ${side.toLowerCase()} ${pendingType.toLowerCase()} ${Number(volume)||0} lots ${symbol}`}>
           {needsReview(Number(volume))?'Review: ':''}{side==='BUY'?'Buy':'Sell'} {name} at {entryPrice > 0 ? formatPrice(entryPrice, symbol) : 'your price'}<ArrowRight/>
         </button>}
-        <p className="ticket-submit-hint" aria-live="polite">{needsReview(Number(volume)) ? 'Large size: you will check the details before it is sent.' : <>
+        <p className="xt-submit-hint" aria-live="polite">{needsReview(Number(volume)) ? 'Large size: you will check the details before it is sent.' : <>
           {protectedLoss !== undefined || protectedGain !== undefined ? <>{protectedLoss !== undefined && <>Risk <strong className="negative">{usd(protectedLoss)}</strong></>}{protectedLoss !== undefined && protectedGain !== undefined && ' to make '}{protectedLoss === undefined && protectedGain !== undefined && 'Aim to make '}{protectedGain !== undefined && <strong className="positive">{usd(protectedGain)}</strong>}{' · '}</> : null}
           {u.orderMode==='MARKET' ? (entryAt !== undefined && lots > 0 ? `${sideWord === 'buy' ? 'Buys' : 'Sells'} at about ${formatPrice(entryAt, symbol)}` : 'Fills at the next price') : entryPrice > 0 ? `Opens if the price ${triggerWord} to ${formatPrice(entryPrice, symbol)}` : 'Waits for your price'}
         </>}</p>
@@ -317,7 +317,7 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             <ArrowRight />
           </a>
         )}
-        {practice && <p className="ticket-disclaimer">Practice: simulated prices, no real money</p>}
+        {practice && <p className="xt-submit-note">Practice: simulated prices, no real money</p>}
       </div>
       </>}
       {!resultVisible && review && <OrderReview inline request={review} reference={review.orderType==='BUY'?quote?.ask:quote?.bid} contract={contract} practice={practice} account={u.tradingAccountNo || 'Not connected'} busy={locked} available={executable} error={error} notice={policy.reason || (!fresh ? 'Waiting for a fresh market quote.' : undefined)} onConfirm={()=>void place(review)} onClose={()=>{setReview(null);setError('');requestAnimationFrame(()=>document.getElementById('lot-volume')?.focus());}} />}

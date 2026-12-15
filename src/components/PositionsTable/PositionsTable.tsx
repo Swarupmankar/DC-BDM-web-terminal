@@ -273,11 +273,11 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
   const bulkOptions: [BulkClose, string][] = tab === "pending" ? [["pending", "Cancel all pending"]] : [["all", "Close all positions"], ["profitable", "Close profitable"], ["losing", "Close losing"]];
   const bulkLabel = (which: BulkClose) => bulkOptions.find(b => b[0] === which)?.[1] ?? "";
   return (
-    <section className="activity-panel panel">
-      <div className="activity-heading">
+    <section className="xt-activity">
+      <div className="xt-activity-head">
         {oneTapClose.dialog}
         <div
-          className="activity-tabs"
+          className="xt-tabs"
           role="tablist"
           aria-label="Trading activity"
         >
@@ -297,7 +297,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
                       ? "History"
                       : "Price alerts"}
                 {t !== "history" && (
-                  <span className="count">
+                  <span className="xt-count">
                     {t === "alerts" ? activeAlerts.length : t === "positions" ? openCount : pendingCount}
                   </span>
                 )}
@@ -305,7 +305,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
             ),
           )}
         </div>
-        <div className="activity-actions">
+        <div className="xt-activity-actions">
           {!docked&&(tab==='positions'||tab==='pending')&&<button className="icon-button quick-close-toggle" aria-label={`One-tap close ${oneTapClose.on?'on':'off'}`} aria-pressed={oneTapClose.on} title={`One-tap close ${oneTapClose.on?'on':'off'}`} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/><span>Close {oneTapClose.on?'On':'Off'}</span></button>}
           {tab !== 'alerts' && <button className="icon-button" title="Search and filter activity" aria-label="Search and filter activity" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}><Search /></button>}
           {tab !== "alerts" && (
@@ -473,8 +473,8 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
             </div>
           </div>
         ) : docked && tab !== "history" ? (
-          <div className="trade-cards">
-            {records.length > 0 && <div className="trade-rows-head" aria-hidden="true"><span>{tab === "pending" ? "Order" : "Trade"}</span><span>{tab === "pending" ? "" : "Price now"}</span><span>Stop loss · take profit</span><span>{tab === "pending" ? "Price now" : "Profit / loss"}</span><span /></div>}
+          <div className="xt-rows">
+            {records.length > 0 && <div className="xt-rows-head" aria-hidden="true"><span>{tab === "pending" ? "Order" : "Trade"}</span><span>{tab === "pending" ? "" : "Price now"}</span><span>Stop loss · take profit</span><span>{tab === "pending" ? "Price now" : "Profit / loss"}</span><span /></div>}
             {records.map((o) => {
               const pnl = pnlOf(o);
               const sending = awaitingMarketFill(o);
@@ -488,21 +488,21 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
               const protection = [sl && `SL ${formatPrice(sl, o.symbol)}`, tp && `TP ${formatPrice(tp, o.symbol)}`].filter(Boolean).join(" · ") || "No SL or TP";
               const closeBlocked = !waiting ? closedMarket(o) : undefined;
               return (
-                <article key={o.exitRowId ?? String(o.id)} className={`trade-card ${w.selectedTradeId === String(o.id) ? "is-selected" : ""}`} aria-label={`${name} ${buy ? "buy" : "sell"} ${lots} lots`}>
-                  <div className="trade-card-top">
+                <article key={o.exitRowId ?? String(o.id)} className={`xt-row ${w.selectedTradeId === String(o.id) ? "is-selected" : ""}`} aria-label={`${name} ${buy ? "buy" : "sell"} ${lots} lots`}>
+                  <div className="xt-row-top">
                     <InstrumentIcon symbol={o.symbol} />
-                    <button className="trade-card-name" onClick={() => viewInstrument(o.symbol, String(o.id))} aria-label={`Show ${name} trade on the chart`}>
-                      <strong>{name}<span className={`side-tag ${buy ? "positive" : "negative"}`}>{waiting ? String(o.orderType).replace("_", " ").toLowerCase() : buy ? "Buy" : "Sell"}</span></strong>
+                    <button className="xt-row-name" onClick={() => viewInstrument(o.symbol, String(o.id))} aria-label={`Show ${name} trade on the chart`}>
+                      <strong>{name}<span className={`xt-side-tag ${buy ? "is-buy" : "is-sell"}`}>{waiting ? String(o.orderType).replace("_", " ").toLowerCase() : buy ? "Buy" : "Sell"}</span></strong>
                       <small>{lots} lots{sending ? " requested" : ""} · {waiting ? "at" : "from"} {formatPrice(sending ? undefined : orderEntry(o), o.symbol)}</small>
                     </button>
-                    <span className="trade-card-pnl">
+                    <span className="xt-row-pnl">
                       {waiting ? <><strong>{formatPrice(currentPrice(o), o.symbol)}</strong><small>now</small></>
                         : <><strong className={pnl > 0 ? "positive" : pnl < 0 ? "negative" : ""}>{sending ? "—" : money(pnl, true)}</strong>{o.priced === false && <small>not live</small>}</>}
                     </span>
                   </div>
-                  {!waiting && <span className="trade-card-now">{sending ? "—" : formatPrice(currentPrice(o), o.symbol)}</span>}
-                  <p className="trade-card-protect">{protection}</p>
-                  {sending ? <span className="row-working" role="status"><LoaderCircle className="spin" />Awaiting fill</span> : <div className="trade-card-actions">
+                  {!waiting && <span className="xt-row-now">{sending ? "—" : formatPrice(currentPrice(o), o.symbol)}</span>}
+                  <p className="xt-row-protect">{protection}</p>
+                  {sending ? <span className="row-working" role="status"><LoaderCircle className="spin" />Awaiting fill</span> : <div className="xt-row-actions">
                     <button className="button button-outline" aria-label={`Edit order ${o.id}`} title={waiting ? "Change the price or protection" : "Change stop loss and take profit"}
                       disabled={!canManage || busy || requestInFlight || !!progress || !live}
                       onClick={() => { setError(""); openTradeManagement(o, "edit", practice); }}>

@@ -20,12 +20,12 @@ export function SideRail() {
   const items = [
     ['trade', 'Trade', ChartCandlestick], ['trades', 'Trades', ListChecks], ['history', 'History', History], ['alerts', 'Alerts', Bell],
   ] as const;
-  return <nav className="side-rail" aria-label="Terminal">
+  return <nav className="xt-nav" aria-label="Terminal">
     {items.map(([key, label, Icon]) => <button key={key} type="button" aria-current={current === key ? 'page' : undefined} onClick={() => go(key)}>
-      <Icon aria-hidden="true" /><span>{label}</span>{key === 'trades' && count > 0 && <b className="side-rail-count" aria-label={`${count} open`}>{count}</b>}
+      <Icon aria-hidden="true" /><span>{label}</span>{key === 'trades' && count > 0 && <b className="xt-nav-count" aria-label={`${count} open`}>{count}</b>}
     </button>)}
     <button type="button" onClick={() => useAccountPanel.getState().setOpen(true)}><Wallet aria-hidden="true" /><span>Account</span></button>
-    <span className="side-rail-gap" />
+    <span className="xt-nav-gap" />
     <button type="button" className="is-quiet" onClick={() => useWorkspaceStore.getState().setHelpOpen(true)}><CircleHelp aria-hidden="true" /><span>Help</span></button>
     <button type="button" className="is-quiet" onClick={() => useWorkspaceStore.getState().setSettingsOpen(true)}><Settings aria-hidden="true" /><span>Settings</span></button>
   </nav>;
