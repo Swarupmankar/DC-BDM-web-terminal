@@ -23,7 +23,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <link rel="preload" href="/fonts/dc/manrope-500.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/dc/geist-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('mm-theme');if(t==='light'||t==='dark'){var r=document.documentElement;r.dataset.mmTheme=t;r.classList.toggle('dark',t==='dark');r.style.colorScheme=t;}}catch(e){}})();` }} />
       </head>
       <body className="bg-[var(--mm-bg)] text-[var(--mm-ink)] antialiased overflow-hidden">

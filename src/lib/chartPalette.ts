@@ -1,7 +1,7 @@
 export type ChartPalette = { up: string; down: string; muted: string; background: string; grid: string };
 export const FALLBACK_CHART_PALETTE: Record<'dark' | 'light', ChartPalette> = {
-    dark: { up: '#6fe08f', down: '#ff7b7b', muted: '#b0b0b0', background: '#1c1c1c', grid: '#262626' },
-    light: { up: '#198046', down: '#d33636', muted: '#68717d', background: '#ffffff', grid: '#edf0f4' },
+    dark: { up: '#4ade80', down: '#f87171', muted: '#a1a1aa', background: '#121214', grid: '#1d1d21' },
+    light: { up: '#15803d', down: '#b91c1c', muted: '#5f5f67', background: '#ffffff', grid: '#efeff1' },
 };
 // Theme colours for the bid/ask lines from the page's CSS tokens, normalised through a canvas
 // to hex/rgba because the chart cannot parse every CSS colour syntax.

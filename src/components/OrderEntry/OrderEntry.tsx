@@ -139,6 +139,19 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
     setError("");
     setVolume(String(Math.min(lots, limits.max)));
   }
+  const kind: 'MARKET'|'LIMIT'|'STOP' = u.orderMode === 'MARKET' ? 'MARKET' : pendingType;
+  const digits = instrument(symbol).digits ?? 5;
+  const spread = quote?.ask != null && quote?.bid != null && quote.ask >= quote.bid ? Math.round((quote.ask - quote.bid) * 10 ** digits) : undefined;
+  function chooseSide(next: 'BUY'|'SELL') {
+    setError('');
+    u.setSelectedOrderSide(next);
+  }
+  function chooseKind(next: 'MARKET'|'LIMIT'|'STOP') {
+    setError('');
+    if (next === 'MARKET') { u.setExecutionType('MARKET'); return; }
+    u.setExecutionType(next);
+    if (!entry) { const suggested = pendingPriceSuggestion(side, next, quote, digits); if (suggested != null) setEntry(String(suggested)); }
+  }
   const locked = submitting || inFlight || !!verifying;
   const pendingIssue = u.orderMode==='PENDING' && entry ? check(draft) : null;
   const sideIssues = {BUY:check(ticketRequest(u,'BUY')),SELL:check(ticketRequest(u,'SELL'))};
@@ -161,19 +174,15 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
       <fieldset className="order-scroll ticket-fields" disabled={locked}>
         {receipt && receipt.request.symbol === symbol && !resultVisible && <div className={`ticket-confirmed-inline ${confirmed?'':receiptUncertain?'is-uncertain':'is-working'}`} role="status"><strong>{confirmed?<CheckCircle2/>:receiptUncertain?<CircleAlert/>:<RefreshCw className="spin"/>}{receiptCopy(receipt).title}{receipt.id?` · #${receipt.id}`:''}</strong><span>{receipt.request.orderType} {receipt.request.lotSize} {receipt.request.symbol}{receipt.fillPrice!=null?` · ${formatPrice(receipt.fillPrice,receipt.request.symbol)}`:''}</span>{!confirmed&&<small>{receiptCopy(receipt).message}</small>}</div>}
         {error && <p ref={errorRef} tabIndex={-1} className="form-error ticket-error" role="alert">{error}</p>}
-        <label className="ticket-order-kind">Order type
-          <select aria-label="Order type" value={u.orderMode==='MARKET'?'MARKET':`${side}_${pendingType}`} onChange={e=>{
-            setError('');
-            if(e.target.value==='MARKET'){u.setExecutionType('MARKET');return;}
-            const [nextSide,nextType]=e.target.value.split('_') as ['BUY'|'SELL','LIMIT'|'STOP'];
-            u.setSelectedOrderSide(nextSide);u.setExecutionType(nextType);
-            if(!entry){const suggested=pendingPriceSuggestion(nextSide,nextType,quote,instrument(symbol).digits??5);if(suggested!=null)setEntry(String(suggested));}
-          }}>
-            <option value="MARKET">Market execution</option>
-            <option value="BUY_LIMIT">Buy limit — below market</option><option value="SELL_LIMIT">Sell limit — above market</option>
-            <option value="BUY_STOP">Buy stop — above market</option><option value="SELL_STOP">Sell stop — below market</option>
-          </select>
-        </label>
+        <div className="ticket-sides" role="group" aria-label="Side">
+          {(['SELL', 'BUY'] as const).map(s => <button key={s} type="button" className={`ticket-side ${s.toLowerCase()}`} aria-pressed={side === s} aria-label={`${s === 'BUY' ? 'Buy' : 'Sell'} at ${formatPrice(s === 'BUY' ? quote?.ask : quote?.bid, symbol)}`} onClick={() => chooseSide(s)}>
+            <span>{s === 'BUY' ? 'Buy' : 'Sell'}</span><strong>{formatPrice(s === 'BUY' ? quote?.ask : quote?.bid, symbol)}</strong>
+          </button>)}
+          {!!spread && <span className="ticket-spread" title="Spread in points">{spread}</span>}
+        </div>
+        <div className="segmented ticket-kind" role="group" aria-label="Order type">
+          {([['MARKET', 'Market'], ['LIMIT', 'Limit'], ['STOP', 'Stop']] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => chooseKind(k)}>{label}</button>)}
+        </div>
         <label className="field-label" htmlFor="lot-volume">
           Volume <span>Lots</span>
         </label>
@@ -240,6 +249,7 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             {pendingIssue && <p className="form-error" role="status">{pendingIssue}</p>}
           </div>
         )}
+        <div className="ticket-risk">
         <div className="risk-heading">
           <span>
             <ShieldCheck />
@@ -257,12 +267,6 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
         </div>
         {u.enableTPSL ? (
           <>
-            {u.orderMode === 'MARKET' && <div className="risk-direction">
-              <span className="field-label">SL/TP direction</span>
-              <div className="segmented" aria-label="Direction for stop loss and take profit">
-                {(['SELL', 'BUY'] as const).map(s => <button key={s} aria-pressed={side === s} onClick={() => { u.setSelectedOrderSide(s); setError(''); }}>{s === 'BUY' ? 'Buy' : 'Sell'}</button>)}
-              </div>
-            </div>}
             <div className="risk-fields">
               <label>
                 Stop loss
@@ -300,6 +304,7 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             Set optional exit levels before you enter a trade.
           </p>
         )}
+        </div>
         <details className="ticket-extra"><summary>Order details</summary><dl className="ticket-summary">
           <div>
             <dt>{practice ? "Est. margin" : "Instrument"}</dt>
@@ -335,16 +340,14 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
           </div>
         )}
         {u.orderMode==='MARKET' ? <div className="ticket-market-actions">
-          {(['SELL','BUY'] as const).map(orderSide=><div key={orderSide}>
-            <button className={`button place-order ${orderSide.toLowerCase()}`} onClick={()=>act(orderSide)} disabled={locked || !executable || !specReady || !!sideIssues[orderSide]} aria-label={`${needsReview(Number(volume))?'Review ':''}${orderSide==='BUY'?'Buy':'Sell'} ${Number(volume)||0} lots ${symbol}`} aria-describedby={`ticket-${orderSide.toLowerCase()}-hint`}>
-              <span>{needsReview(Number(volume))?'Review ':''}{orderSide==='BUY'?'Buy':'Sell'} {Number(volume)||0}</span><strong>{formatPrice(orderSide==='BUY'?quote?.ask:quote?.bid,symbol)}</strong>
-            </button>
-            <small id={`ticket-${orderSide.toLowerCase()}-hint`}>{quoteReady && specReady ? sideIssues[orderSide] ?? '' : 'Waiting for live prices'}</small>
-          </div>)}
+          <button className={`button place-order ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!sideIssues[side]} aria-label={`${needsReview(Number(volume))?'Review ':''}${side==='BUY'?'Buy':'Sell'} ${Number(volume)||0} lots ${symbol}`} aria-describedby="ticket-side-hint">
+            {needsReview(Number(volume))?'Review ':''}{side==='BUY'?'Buy':'Sell'} {Number(volume)||0} lots at {formatPrice(side==='BUY'?quote?.ask:quote?.bid,symbol)}
+          </button>
+          <small id="ticket-side-hint" className="ticket-side-hint">{quoteReady && specReady ? sideIssues[side] ?? '' : 'Waiting for live prices'}</small>
         </div> : <button className={`button full-width place-order ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || !!check(draft)}>
           {needsReview(Number(volume))?'Review':'Place'} {side.toLowerCase()} {pendingType.toLowerCase()}<ArrowRight/>
         </button>}
-        <p className="ticket-submit-hint">{needsReview(Number(volume))?'Large volume: review the details before sending.':u.orderMode==='MARKET'?'Buy / Sell sends immediately at the available market price.':'Place sends this pending order to your account.'}</p>
+        <p className="ticket-submit-hint">{needsReview(Number(volume))?'Large volume: review the details before sending.':u.orderMode==='MARKET'?'Market order · fills at the next available price.':'Place sends this pending order to your account.'}</p>
         {blockedReason && canExecute && <p className="helper ticket-blocked" role="status">{blockedReason}</p>}
         {!practice && !u.isAuthenticated && (
           <a className="text-button connect-inline" href={PORTAL_SIGN_IN}>

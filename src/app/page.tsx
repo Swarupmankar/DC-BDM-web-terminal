@@ -13,7 +13,6 @@ import { TradingChart } from "@/components/Chart/TradingChart";
 import { PositionsTable } from "@/components/PositionsTable/PositionsTable";
 import { TradingTicket } from "@/components/terminal/TradeManagementTicket";
 import {useTradeManagement} from '@/store/useTradeManagement';
-import { FooterBar } from "@/components/Footer/FooterBar";
 import { DepositModal } from "@/components/DepositModal/DepositModal";
 import { WorkspaceTools } from "@/components/terminal/WorkspaceTools";
 import { PanelBoundary } from "@/components/terminal/PanelBoundary";
@@ -133,7 +132,6 @@ export default function TerminalPage() {
         </section>
       </main>
       <AccountSummaryBar />
-      <FooterBar />
       <PracticeSession />
       <WorkspaceTools />
       <InstrumentPicker />

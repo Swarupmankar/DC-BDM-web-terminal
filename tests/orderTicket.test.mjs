@@ -212,20 +212,26 @@ const mocks={
 };
 const {OrderEntry}=component('components/OrderEntry/OrderEntry.tsx',mocks);
 const renderTicket=()=>renderToStaticMarkup(React.createElement(OrderEntry,{docked:true}));
-test('rendered desktop ticket exposes Market, Limit and Stop with final Buy and Sell controls',()=>{
-  resetSubmit();renderDraft={...renderDraft,...draft};
-  const html=renderTicket();
-  for(const value of ['MARKET','BUY_LIMIT','SELL_LIMIT','BUY_STOP','SELL_STOP']) assert.ok(html.includes(`value="${value}"`));
-  assert.match(html,/aria-label="Order type"/);
-  assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.match(html,/aria-label="Sell 0.02 lots XAUUSD"/);
+test('rendered desktop ticket exposes Market, Limit and Stop, both sides and one final order button for the chosen side',()=>{
+  resetSubmit();renderDraft={...renderDraft,...draft,selectedOrderSide:'BUY'};
+  let html=renderTicket();
+  assert.match(html,/role="group" aria-label="Order type"/);
+  for(const label of ['Market','Limit','Stop']) assert.match(html,new RegExp(`<button type="button" aria-pressed="(true|false)">${label}</button>`));
+  assert.match(html,/<button type="button" class="ticket-side sell" aria-pressed="false" aria-label="Sell at /);
+  assert.match(html,/<button type="button" class="ticket-side buy" aria-pressed="true" aria-label="Buy at /);
+  assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Sell 0.02 lots XAUUSD"/);
+  assert.match(html,/Buy 0.02 lots at /);
+  renderDraft={...renderDraft,selectedOrderSide:'SELL'};html=renderTicket();
+  assert.match(html,/aria-label="Sell 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Buy 0.02 lots XAUUSD"/);
   assert.doesNotMatch(html,/Review buy order|Review &amp; place|Turn on one-click/);
+  renderDraft={...renderDraft,selectedOrderSide:'BUY'};
 });
 test('inline execution feedback keeps the ticket controls and distinguishes waiting, filled and failed',()=>{
   for(const status of ['sending','submitted','open','unconfirmed','rejected']){
     resetSubmit();renderDraft={...renderDraft,...draft};
     flow.getState().set({receipt:{...receipt,status},inFlight:status==='sending'});
     const html=renderTicket();
-    assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.match(html,/aria-label="Sell 0.02 lots XAUUSD"/);
+    assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.match(html,/class="ticket-side sell"/);
     assert.ok(html.includes(receiptCopy({...receipt,status}).title));
     if(status==='sending')assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Buy/);
     if(status==='unconfirmed'||status==='rejected')assert.match(html,/ticket-confirmed-inline is-uncertain/);
@@ -260,12 +266,14 @@ test('chart quote buttons remain disabled during any request and show sending on
   assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Place XAUUSD sell/);
   assert.match(html,/Sending/);resetSubmit();
 });
-test('rendered SL/TP disables the incompatible side and explains it; a symbol halt disables both',()=>{
-  resetSubmit();renderDraft={...renderDraft,...draft,enableTPSL:true,stopLoss:'3990'};
+test('rendered SL/TP disables the order button for the incompatible side and explains it; a symbol halt disables it',()=>{
+  resetSubmit();renderDraft={...renderDraft,...draft,enableTPSL:true,stopLoss:'3990',selectedOrderSide:'BUY'};
   let html=renderTicket();
-  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Sell 0.02 lots XAUUSD"/);
   assert.doesNotMatch(html,/<button[^>]*disabled=""[^>]*aria-label="Buy 0.02 lots XAUUSD"/);
+  renderDraft={...renderDraft,selectedOrderSide:'SELL'};html=renderTicket();
+  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Sell 0.02 lots XAUUSD"/);
   assert.match(html,/Stop loss must be above/);
+  renderDraft={...renderDraft,selectedOrderSide:'BUY'};
   policy={...policy,canPlaceSymbol:()=>false};html=renderTicket();
   assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Buy 0.02 lots XAUUSD"/);
   assert.match(html,/Trading in XAUUSD is paused/);

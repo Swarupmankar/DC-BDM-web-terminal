@@ -10,7 +10,7 @@ export function FooterBar() {
   </footer>;
 }
 
-function FeedStatus() {
+export function FeedStatus() {
   const practice = usePracticeStore(s => s.mode === "practice");
   const connection = usePriceStore((s) => s.connection),
     last = usePriceStore((s) => s.lastReceivedAt);

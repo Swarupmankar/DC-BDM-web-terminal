@@ -146,3 +146,15 @@ Placed practice trades appear as entry lines, selectable P&L labels and activity
 Use **Indicators** for SMA, EMA, Bollinger Bands and RSI. Periods and band deviation are configurable and saved locally. The speaker control mutes/unmutes trade sounds. Updated terminal tabs synchronize practice account state. Practice orders are still local simulations; connected order execution remains gated until the backend/FIX rollout is validated.
 
 Design and verification notes: `docs/chart-trading-plan.md`.
+
+## Look (Round 6 "Desk", 15 Dec 2026)
+
+The terminal uses the BDM client portal's Round 6 look, direction A from the design canvas page "Web terminal · Round 6 look":
+Geist (self-hosted in `public/fonts/dc`), calm 14px cards, one orange for primary actions. All of it is in
+`src/styles/dc-round6.css`, loaded last; remove that import to get the previous look back.
+
+- Watchlist runs the full height on the left; the positions dock sits under the chart; the order ticket runs down the right.
+- Order ticket: Sell / Buy price tiles choose the side, Market / Limit / Stop is a segmented control, stop loss and
+  take profit sit in one box, and one button places the order for the chosen side ("Buy 0.05 lots at 2,673.88").
+  Large volumes still go through the review step.
+- Account figures and the feed status share one strip along the bottom. "Add funds" opens the client portal.

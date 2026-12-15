@@ -53,6 +53,6 @@ test('portal HSL and mixed colours become chart-compatible RGBA for every chart 
 });
 
 test('invalid CSS retains the fallback and missing tokens retain their theme values', t => {
-  browserFixture(t, { '--mm-pos':'invalid-colour' }, { '#6fe08f':[111,224,143,255] });
-  assert.deepEqual(readChartPalette('dark'), { ...FALLBACK_CHART_PALETTE.dark, up:'rgba(111, 224, 143, 1)' });
+  browserFixture(t, { '--mm-pos':'invalid-colour' }, { '#4ade80':[74,222,128,255] });
+  assert.deepEqual(readChartPalette('dark'), { ...FALLBACK_CHART_PALETTE.dark, up:'rgba(74, 222, 128, 1)' });
 });
