@@ -1,24 +1,23 @@
 "use client";
-import { useShallow } from 'zustand/react/shallow';
-import { Search, Plus } from 'lucide-react';
-import { usePracticeStore } from '@/store/usePracticeStore';
-import { useUIStore } from '@/store/useUIStore';
+import { Search, Settings } from 'lucide-react';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { Brand } from '@/components/terminal/Brand';
 import { AccountSwitcher, type AccountSummary } from '@/components/terminal/AccountSwitcher';
+import { InstrumentTabs } from '@/components/terminal/InstrumentTabs';
 import { CLIENT_PORTAL } from '@/lib/market';
 import { NotificationButton } from '@/components/terminal/ToastStack';
-// Top bar: brand, market search, the account and funding. Help, settings and theme live in the side menu.
+
+// Top bar: brand, the markets open as tabs, search, the account, funding (in the client portal), alerts and settings.
 export function Header(props: AccountSummary) {
-  const u = useUIStore(useShallow(s => ({ isAuthenticated: s.isAuthenticated, setDepositModalOpen: s.setDepositModalOpen })));
-  const practice = usePracticeStore(s => s.mode === 'practice');
   return <header className="xt-top">
     <a className="xt-brand" href={CLIENT_PORTAL} aria-label="Dream Capital client portal"><Brand /></a>
-    <button type="button" aria-label="Search markets" className="xt-search" onClick={() => useWorkspaceStore.getState().setInstrumentPickerOpen(true)} title="Search markets (/)"><Search aria-hidden="true" /><span>Search markets</span><kbd>/</kbd></button>
+    <InstrumentTabs />
     <div className="xt-top-end">
+      <button type="button" aria-label="Search markets" className="xt-search" onClick={() => useWorkspaceStore.getState().setInstrumentPickerOpen(true)} title="Search markets (/)"><Search aria-hidden="true" /><span>Search markets</span><kbd>/</kbd></button>
       <AccountSwitcher {...props}/>
-      {!practice && u.isAuthenticated && <button type="button" className="xt-btn xt-btn-primary" onClick={() => u.setDepositModalOpen(true)}><Plus aria-hidden="true" />Deposit</button>}
+      <a className="xt-btn xt-btn-primary" href={`${CLIENT_PORTAL.replace(/\/+$/, '')}/deposit`} target="_blank" rel="noopener" title="Add funds in your client portal">Deposit</a>
       <NotificationButton />
+      <button type="button" className="xt-icon" aria-label="Settings" title="Settings" onClick={() => useWorkspaceStore.getState().setSettingsOpen(true)}><Settings /></button>
     </div>
   </header>;
 }

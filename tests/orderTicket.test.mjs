@@ -190,6 +190,7 @@ const workflowMocks={showActivity(){},viewInstrument(){}};
 const mocks={
   '@/hooks/useMarketDisplay':marketDisplay,
   '@/lib/portalHandoff':{PORTAL_SIGN_IN:'/auth'},
+  '@/hooks/useAccountMetrics':{useAccountMetrics:()=>({equity:10000})},
   '@/store/useUIStore':{useUIStore:selectRender},
   '@/store/useWorkspaceStore':{useWorkspaceStore:selector=>selector?selector({ticketOpen:false}):{}},
   '@/store/usePriceStore':{usePriceStore:selector=>selector({connection:'connected'})},
@@ -213,23 +214,23 @@ const mocks={
 };
 const {OrderEntry}=component('components/OrderEntry/OrderEntry.tsx',mocks);
 const renderTicket=()=>renderToStaticMarkup(React.createElement(OrderEntry,{docked:true}));
-test('rendered calm ticket offers Now and At a price, both sides with prices, and one final button for the chosen side',()=>{
+test('rendered ticket offers Market, Limit and Stop, both sides with prices, and one final button for the chosen side',()=>{
   resetSubmit();renderDraft={...renderDraft,...draft,selectedOrderSide:'BUY'};
   let html=renderTicket();
   assert.match(html,/role="group" aria-label="Order type"/);
-  assert.match(html,/<button type="button" aria-pressed="true">Now<\/button>/);
-  assert.match(html,/aria-pressed="false" title="[^"]*">At a price<\/button>/);
-  assert.match(html,/Buy or sell/);assert.match(html,/>Amount</);assert.match(html,/Stop loss &amp; take profit/);
+  assert.match(html,/<button type="button" aria-pressed="true" title="[^"]*">Market<\/button>/);
+  assert.match(html,/aria-pressed="false" title="[^"]*">Limit<\/button>/);assert.match(html,/aria-pressed="false" title="[^"]*">Stop<\/button>/);
+  assert.match(html,/Buy or sell/);assert.match(html,/>Lots</);assert.match(html,/Stop loss and take profit/);
   assert.doesNotMatch(html,/step-number/);
   assert.match(html,/<button type="button" class="ticket-side sell" aria-pressed="false" aria-label="Sell at /);
   assert.match(html,/<button type="button" class="ticket-side buy" aria-pressed="true" aria-label="Buy at /);
   assert.doesNotMatch(html,/If you think it/);
-  assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Sell 0.02 lots XAUUSD"/);
-  assert.match(html,/Buy 0.02 lots of Gold/);
+  assert.match(html,/aria-label="Buy 0.02 XAUUSD at market"/);assert.doesNotMatch(html,/aria-label="Sell 0.02 XAUUSD at market"/);
+  assert.match(html,/>Buy 0.02 XAUUSD at market</);
   assert.match(html,/Buys at about /);
   renderDraft={...renderDraft,selectedOrderSide:'SELL'};html=renderTicket();
-  assert.match(html,/aria-label="Sell 0.02 lots XAUUSD"/);assert.doesNotMatch(html,/aria-label="Buy 0.02 lots XAUUSD"/);
-  assert.match(html,/Sell 0.02 lots of Gold/);assert.match(html,/Sells at about /);
+  assert.match(html,/aria-label="Sell 0.02 XAUUSD at market"/);assert.doesNotMatch(html,/aria-label="Buy 0.02 XAUUSD at market"/);
+  assert.match(html,/>Sell 0.02 XAUUSD at market</);assert.match(html,/Sells at about /);
   assert.doesNotMatch(html,/Review buy order|Review &amp; place|Turn on one-click/);
   renderDraft={...renderDraft,selectedOrderSide:'BUY'};
 });
@@ -238,7 +239,7 @@ test('inline execution feedback keeps the ticket controls and distinguishes wait
     resetSubmit();renderDraft={...renderDraft,...draft};
     flow.getState().set({receipt:{...receipt,status},inFlight:status==='sending'});
     const html=renderTicket();
-    assert.match(html,/aria-label="Buy 0.02 lots XAUUSD"/);assert.match(html,/class="ticket-side sell"/);
+    assert.match(html,/aria-label="Buy 0.02 XAUUSD at market"/);assert.match(html,/class="ticket-side sell"/);
     assert.ok(html.includes(receiptCopy({...receipt,status}).title));
     if(status==='sending')assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Buy/);
     if(status==='unconfirmed'||status==='rejected')assert.match(html,/ticket-confirmed-inline is-uncertain/);
@@ -261,7 +262,7 @@ test('chart quotes expose shared lots and direct order labels only while one-tap
   resetSubmit();renderDraft={...renderDraft,...draft};oneTapEnabled=true;
   let html=renderQuotes();assert.match(html,/aria-label="One-tap lot size"/);
   assert.match(html,/aria-label="Place XAUUSD buy market 0.02 lots order"/);
-  assert.match(html,/One-tap close Off/);
+  assert.match(html,/One-click close Off/);
   oneTapEnabled=false;html=renderQuotes();assert.doesNotMatch(html,/aria-label="One-tap lot size"/);
   assert.match(html,/aria-label="Create XAUUSD buy order"/);
 });
@@ -276,22 +277,22 @@ test('chart quote buttons remain disabled during any request and show sending on
 test('rendered SL/TP disables the order button for the incompatible side and explains it; a symbol halt disables it',()=>{
   resetSubmit();renderDraft={...renderDraft,...draft,enableTPSL:true,stopLoss:'3990',selectedOrderSide:'BUY'};
   let html=renderTicket();
-  assert.doesNotMatch(html,/<button[^>]*disabled=""[^>]*aria-label="Buy 0.02 lots XAUUSD"/);
+  assert.doesNotMatch(html,/<button[^>]*disabled=""[^>]*aria-label="Buy 0.02 XAUUSD at market"/);
   renderDraft={...renderDraft,selectedOrderSide:'SELL'};html=renderTicket();
-  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Sell 0.02 lots XAUUSD"/);
+  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Sell 0.02 XAUUSD at market"/);
   assert.match(html,/Stop loss must be above/);
   renderDraft={...renderDraft,selectedOrderSide:'BUY'};
   policy={...policy,canPlaceSymbol:()=>false};html=renderTicket();
-  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Buy 0.02 lots XAUUSD"/);
+  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Buy 0.02 XAUUSD at market"/);
   assert.match(html,/Trading in XAUUSD is paused/);
 });
 test('rendered Stop ticket preserves its type, displays the entry rule and blocks the wrong price',()=>{
   resetSubmit();renderDraft={...renderDraft,...draft,orderMode:'PENDING',pendingOrderType:'STOP',pendingEntry:'3990'};
   const html=renderTicket();
-  assert.match(html,/aria-label="Place buy stop 0.02 lots XAUUSD"/);assert.match(html,/Buy Gold at 3990.00/);
+  assert.match(html,/aria-label="Buy stop 0.02 XAUUSD at 3990.00"/);assert.match(html,/Buy stop at</);
   assert.match(html,/Buy stop: the price must be above the ask/);
   assert.match(html,/aria-invalid="true"/);assert.match(html,/wrong side/);
-  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Place buy stop/);
+  assert.match(html,/<button[^>]*disabled=""[^>]*aria-label="Buy stop 0.02 XAUUSD/);
 });
 const {OrderResult}=component('components/terminal/OrderResult.tsx',{
   '@/store/useOrderFlow':{useOrderFlow:selectFlow},'@/lib/orderReceipt':await import(receiptURL),

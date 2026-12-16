@@ -53,7 +53,7 @@ export function ManagementEditor({selection,current,refresh}:{selection:Manageme
   const original=orderRequest(order),{formatPrice,instrument}=useMarketDisplay(),meta=instrument(order.symbol);
   const [sl,setSl]=useState(String(initial.sl??original.sl??'')),[tp,setTp]=useState(String(initial.tp??original.tp??''));
   const [entry,setEntry]=useState(String(initial.limitPrice??orderEntry(order)??''));
-  const [lots,setLots]=useState(String(openLots(order))),[error,setError]=useState(''),[now,setNow]=useState(Date.now());
+  const [lots,setLots]=useState(String(selection.lots??openLots(order))),[error,setError]=useState(''),[now,setNow]=useState(Date.now());
   const anchor=useRef(Number(entry)),heading=useRef<HTMLHeadingElement>(null),errorRef=useRef<HTMLParagraphElement>(null);
   const result=useTradeManagement(s=>s.results[String(order.id)]),inFlight=useOrderFlow(s=>s.inFlight),verifying=useOrderFlow(s=>!!s.verifying);
   const policy=useExecutionPolicy(),quote=useExecutableQuote(order.symbol),prices=usePriceStore(s=>s.prices),paperQuotes=usePracticeStore(s=>s.quotes);

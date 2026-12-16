@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ChevronUp,
   ChevronDown,
+  Minus,
   Bell,
   Download,
   FolderOpen,
@@ -306,12 +307,12 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
           )}
         </div>
         <div className="xt-activity-actions">
-          {(tab==='positions'||tab==='pending')&&<button className="icon-button quick-close-toggle" aria-label={`One-tap close ${oneTapClose.on?'on':'off'}`} aria-pressed={oneTapClose.on} title={`One-tap close ${oneTapClose.on?'on':'off'}`} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/><span>One-click close</span><b>{oneTapClose.on?'On':'Off'}</b></button>}
+          {(tab==='positions'||tab==='pending')&&<button className="icon-button quick-close-toggle" aria-label={`One-click close ${oneTapClose.on?'on':'off'}`} aria-pressed={oneTapClose.on} title={oneTapClose.on?'One-click close is on: Close and × act at once':'One-click close is off: Close and × ask first'} onClick={()=>oneTapClose.set(!oneTapClose.on)}><Zap/><span>One-click close</span><b>{oneTapClose.on?'on':'off'}</b></button>}
           {tab !== 'alerts' && <button className="icon-button" title="Search and filter activity" aria-label="Search and filter activity" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)}><Search /></button>}
           {tab !== "alerts" && (
             <label className="activity-filter" title="Show only the instrument on the chart">
               <input type="checkbox" checked={symbolOnly} onChange={e => setSymbolOnly(e.target.checked)} />
-              <span>{u.activeSymbol} only</span>
+              <span>This market only</span>
             </label>
           )}
           {tab === "history" && (
@@ -473,8 +474,8 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
             </div>
           </div>
         ) : docked && tab !== "history" ? (
-          <div className="xt-rows">
-            {records.length > 0 && <div className="xt-rows-head" aria-hidden="true"><span>{tab === "pending" ? "Order" : "Trade"}</span><span>{tab === "pending" ? "" : "Price now"}</span><span>Stop loss · take profit</span><span>{tab === "pending" ? "Price now" : "Profit / loss"}</span><span /></div>}
+          <div className={`xt-grid is-${tab}`} role="table" aria-label={tab === "pending" ? "Waiting orders" : "Open trades"}>
+            <div className="xt-grid-row xt-grid-head" role="row"><span role="columnheader">Market</span><span role="columnheader">{tab === "pending" ? "Placed" : "Opened"}</span><span role="columnheader">{tab === "pending" ? "Type" : "Side"}</span><span role="columnheader" className="r">Lots</span><span role="columnheader" className="r">{tab === "pending" ? "Entry at" : "Entry"}</span><span role="columnheader" className="r">Price now</span><span role="columnheader" className="r">Stop loss</span><span role="columnheader" className="r">Take profit</span><span role="columnheader" className="r" title="Swap and commission">Fees</span><span role="columnheader" className="r">Profit</span><span role="columnheader" className="sr-only">Actions</span></div>
             {records.map((o) => {
               const pnl = pnlOf(o);
               const sending = awaitingMarketFill(o);
@@ -485,38 +486,36 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
               const live = ["OPEN", "PENDING"].includes(String(o.orderStatus ?? o.status));
               const lots = formatLots(String(o.orderStatus ?? o.status) === "SENDING" ? o.lotSizeStore ?? o.lotSize : o.lotSize ?? o.volume);
               const name = plainName(o.symbol, instrument(o.symbol).name);
-              const protection = [sl && `SL ${formatPrice(sl, o.symbol)}`, tp && `TP ${formatPrice(tp, o.symbol)}`].filter(Boolean).join(" · ") || "No SL or TP";
               const closeBlocked = !waiting ? closedMarket(o) : undefined;
+              const locked = !canManage || busy || requestInFlight || !!progress || !live;
+              const fees = [Number(o.swap), Number(o.commission)].filter(Number.isFinite);
+              const kind = waiting ? String(o.orderType).replace("_", " ").toLowerCase() : buy ? "Buy" : "Sell";
+              const addLevel = (level: "sl" | "tp") => <button type="button" className="xt-grid-add" disabled={locked} aria-label={`Add ${level === "sl" ? "stop loss" : "take profit"} to order ${o.id}`} onClick={() => { setError(""); openTradeManagement(o, "edit", practice, undefined, level); }}>Add</button>;
               return (
-                <article key={o.exitRowId ?? String(o.id)} className={`xt-row ${w.selectedTradeId === String(o.id) ? "is-selected" : ""}`} aria-label={`${name} ${buy ? "buy" : "sell"} ${lots} lots`}>
-                  <div className="xt-row-top">
-                    <InstrumentIcon symbol={o.symbol} />
-                    <button className="xt-row-name" onClick={() => viewInstrument(o.symbol, String(o.id))} aria-label={`Show ${name} trade on the chart`}>
-                      <strong>{name}<span className={`xt-side-tag ${buy ? "is-buy" : "is-sell"}`}>{waiting ? String(o.orderType).replace("_", " ").toLowerCase() : buy ? "Buy" : "Sell"}</span></strong>
-                      <small>{lots} lots{sending ? " requested" : ""} · {waiting ? "at" : "from"} {formatPrice(sending ? undefined : orderEntry(o), o.symbol)}</small>
-                    </button>
-                    <span className="xt-row-pnl">
-                      {waiting ? <><strong>{formatPrice(currentPrice(o), o.symbol)}</strong><small>now</small></>
-                        : <><strong className={pnl > 0 ? "positive" : pnl < 0 ? "negative" : ""}>{sending ? "—" : money(pnl, true)}</strong>{o.priced === false && <small>not live</small>}</>}
-                    </span>
-                  </div>
-                  {!waiting && <span className="xt-row-now">{sending ? "—" : formatPrice(currentPrice(o), o.symbol)}</span>}
-                  <p className="xt-row-protect">{protection}</p>
-                  {sending ? <span className="row-working" role="status"><LoaderCircle className="spin" />Awaiting fill</span> : <div className="xt-row-actions">
-                    <button className="button button-outline" aria-label={`Edit order ${o.id}`} title={waiting ? "Change the price or protection" : "Change stop loss and take profit"}
-                      disabled={!canManage || busy || requestInFlight || !!progress || !live}
-                      onClick={() => { setError(""); openTradeManagement(o, "edit", practice); }}>
-                      Edit
-                    </button>
-                    <button className={`button button-outline row-close ${quick.enabled ? "is-instant" : ""}`} aria-label={`${waiting ? "Cancel" : "Close"} order ${o.id}`} title={closeBlocked || (quick.enabled ? (waiting ? "Cancel now (one-click is on)" : "Close now at market (one-click is on)") : waiting ? "Cancel this order" : "Close this trade")}
-                      disabled={!canManage || busy || requestInFlight || !!progress || !live || !!closeBlocked}
-                      onClick={() => { setError(""); void quick.exit(o, waiting ? "cancel" : "close"); }}>
-                      {progress ? (managementResults[String(o.id)]?.status === "unconfirmed" ? <Clock3 /> : <LoaderCircle className="spin" />) : null}{progress || (waiting ? "Cancel" : "Close")}
-                    </button>
-                    {quick.enabled && !waiting && <button className="icon-button row-reduce" title={closeBlocked ?? "Close part of this trade"} aria-label={`Reduce position ${o.id}`} disabled={!canManage || busy || requestInFlight || !!progress || !!closeBlocked} onClick={() => openTradeManagement(o, "close", practice)}><Minimize2 /></button>}
-                    <button className="icon-button" aria-label={`Details for order ${o.id}`} title="Trade details" onClick={() => inspectTrade(o)}><Info /></button>
-                  </div>}
-                </article>
+                <div role="row" key={o.exitRowId ?? String(o.id)} className={`xt-grid-row ${w.selectedTradeId === String(o.id) ? "is-selected" : ""}`} aria-label={`${name} ${buy ? "buy" : "sell"} ${lots} lots`}
+                  onClick={e => { if (!(e.target as HTMLElement).closest("button,a,input,select")) viewInstrument(o.symbol, String(o.id)); }}>
+                  <span role="cell"><button type="button" className="xt-grid-market" title={`Show ${name} trade on the chart`} onClick={() => viewInstrument(o.symbol, String(o.id))}>{o.symbol}</button></span>
+                  <span role="cell" className="dim">{when(o.createdAt) || "—"}</span>
+                  <span role="cell"><span className={`xt-side-tag ${buy ? "is-buy" : "is-sell"}`}>{kind}</span></span>
+                  <span role="cell" className="r">{lots}{sending ? "*" : ""}</span>
+                  <span role="cell" className="r">{formatPrice(sending ? undefined : orderEntry(o), o.symbol)}</span>
+                  <span role="cell" className="r">{sending ? "—" : formatPrice(currentPrice(o), o.symbol)}</span>
+                  <span role="cell" className="r">{sl ? formatPrice(sl, o.symbol) : sending ? "—" : addLevel("sl")}</span>
+                  <span role="cell" className="r">{tp ? formatPrice(tp, o.symbol) : sending ? "—" : addLevel("tp")}</span>
+                  <span role="cell" className="r dim">{fees.length ? money(fees.reduce((a, b) => a + b, 0), true) : "—"}</span>
+                  <span role="cell" className={`r xt-grid-pl ${waiting ? "dim" : pnl > 0 ? "positive" : pnl < 0 ? "negative" : ""}`}>{waiting ? "Waiting" : sending ? "—" : money(pnl, true)}{!waiting && o.priced === false && <small title="The server has no fresh price for this position; profit is not live.">not live</small>}</span>
+                  <span role="cell" className="xt-grid-acts">
+                    {sending ? <span className="row-working" role="status"><LoaderCircle className="spin" />Awaiting fill</span> : <>
+                      <button type="button" className="xt-mini" aria-label={`Edit order ${o.id}`} title={waiting ? "Change the price or protection" : "Change stop loss and take profit"} disabled={locked} onClick={() => { setError(""); openTradeManagement(o, "edit", practice); }}>Edit</button>
+                      {!waiting && <button type="button" className="xt-mini is-icon" title={closeBlocked ?? "Close part of this trade"} aria-label={`Close part of position ${o.id}`} disabled={locked || !!closeBlocked} onClick={() => openTradeManagement(o, "close", practice)}><Minus /></button>}
+                      <button type="button" className={`xt-mini row-close ${quick.enabled ? "is-instant" : ""}`} aria-label={`${waiting ? "Cancel" : "Close"} order ${o.id}`} title={closeBlocked || (quick.enabled ? (waiting ? "Cancel now (one-click is on)" : "Close now at market (one-click is on)") : waiting ? "Cancel this order" : "Close this trade")}
+                        disabled={locked || !!closeBlocked} onClick={() => { setError(""); void quick.exit(o, waiting ? "cancel" : "close"); }}>
+                        {progress ? (managementResults[String(o.id)]?.status === "unconfirmed" ? <Clock3 /> : <LoaderCircle className="spin" />) : null}{progress || (waiting ? "Cancel" : "Close")}
+                      </button>
+                      <button type="button" className="xt-mini is-icon" aria-label={`Details for order ${o.id}`} title="Trade details" onClick={() => inspectTrade(o)}><Info /></button>
+                    </>}
+                  </span>
+                </div>
               );
             })}
           </div>

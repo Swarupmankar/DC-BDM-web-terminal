@@ -1,7 +1,7 @@
 'use client';
 import { candleStart, FEED_TIMEFRAMES } from '@/lib/chartTime';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { createChart, ColorType, CrosshairMode, LineStyle, type AutoscaleInfo, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type LogicalRange } from 'lightweight-charts';
+import { createChart, ColorType, CrosshairMode, LineStyle, type AutoscaleInfo, type IChartApi, type ISeriesApi, type IPriceLine, type UTCTimestamp, type LogicalRange, type Logical } from 'lightweight-charts';
 import { applyTick, reconcileBars, MAX_BARS, type Candle, type LiveCandles } from '@/lib/chart';
 import { type StudyKey, type Studies } from '@/lib/indicators';
 import { createStudyCache } from '@/lib/streamingStudies';
@@ -16,6 +16,9 @@ export type ChartLevel = {
     selected?: boolean;
     kind?: 'entry' | 'sl' | 'tp';
     pending?: boolean;
+    // Lines drawn by the terminal itself (alerts, break-even, the order form's draft levels).
+    axisLabel?: boolean;
+    style?: 0 | 1 | 2 | 3 | 4;
 };
 export type ChartEngine = {
     alive: () => boolean;
@@ -31,6 +34,10 @@ export type ChartEngine = {
     latest: () => void;
     zoom: (factor: number) => void;
     snapshot: () => string;
+    // Bars on the chart, and conversion between bar time (seconds) and x on the plot.
+    bars: () => Candle[];
+    xForTime: (time: number) => number | null;
+    timeForX: (x: number) => number | null;
 };
 // Price-axis font size; overlays aligned to axis labels size themselves from it.
 export const CHART_FONT_SIZE = 12;
@@ -344,7 +351,7 @@ export function useChartEngine({ host, rsiHost, candles, symbol, source, identit
                 });
                 valid.forEach(l => {
                     const nativeLabel = !l.kind && Boolean(l.title);
-                    const options = { price: l.price, color: l.color, title: nativeLabel ? l.title : '', lineWidth: 1 as const, lineStyle: l.kind === 'entry' && !l.pending ? 0 as const : 2 as const, axisLabelVisible: nativeLabel || !!l.kind };
+                    const options = { price: l.price, color: l.color, title: nativeLabel ? l.title : '', lineWidth: 1 as const, lineStyle: l.style ?? (l.kind === 'entry' && !l.pending ? 0 as const : 2 as const), axisLabelVisible: l.axisLabel ?? (nativeLabel || !!l.kind) };
                     const existing = priceLines.get(l.id);
                     if (existing)
                         existing.applyOptions(options);
@@ -391,6 +398,35 @@ export function useChartEngine({ host, rsiHost, candles, symbol, source, identit
                 changed();
             },
             snapshot: () => api.takeScreenshot().toDataURL('image/png'),
+            bars: () => live.current.bars,
+            xForTime: time => {
+                const bars = live.current.bars, step = feed.current.interval || 60;
+                if (!bars.length || !Number.isFinite(time)) return null;
+                const last = bars.length - 1;
+                let logical: number;
+                if (time >= bars[last].time) logical = last + (time - bars[last].time) / step;
+                else if (time <= bars[0].time) logical = (time - bars[0].time) / step;
+                else {
+                    let lo = 0, hi = last;
+                    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (bars[mid].time <= time) lo = mid; else hi = mid; }
+                    logical = lo + (time - bars[lo].time) / Math.max(1, bars[hi].time - bars[lo].time);
+                }
+                // Interpolate between whole bars: the library does not place fractional logical indexes.
+                const whole = Math.floor(logical), part = logical - whole;
+                const a = api.timeScale().logicalToCoordinate(whole as Logical), b = api.timeScale().logicalToCoordinate((whole + 1) as Logical);
+                if (a === null) return null;
+                return b === null ? Number(a) : Number(a) + (Number(b) - Number(a)) * part;
+            },
+            timeForX: x => {
+                const bars = live.current.bars, step = feed.current.interval || 60;
+                const raw = api.timeScale().coordinateToLogical(x);
+                if (raw === null || !bars.length) return null;
+                const logical = Number(raw), last = bars.length - 1;
+                if (logical >= last) return bars[last].time + (logical - last) * step;
+                if (logical <= 0) return bars[0].time + logical * step;
+                const i = Math.floor(logical);
+                return bars[i].time + (logical - i) * (bars[i + 1].time - bars[i].time);
+            },
         };
         ops.current = { load, refreshStudies: () => refreshStudies(), showQuote };
         lastIdentity.current = '';

@@ -4,8 +4,9 @@ import { OrderReceiptTracker } from "@/components/terminal/OrderReceipt";
 import { InstrumentPicker } from "@/components/terminal/InstrumentPicker";
 import { useEffect } from "react";
 import { Header } from "@/components/Header/Header";
-import { MarketsPanel } from "@/components/xt/MarketsPanel";
-import { AccountCard, StatusBar } from "@/components/xt/AccountCard";
+import { MarketsPanel, MarketDetails } from "@/components/xt/MarketsPanel";
+import { AccountCard, StatusBar, TradesSummary } from "@/components/xt/AccountCard";
+import { ActivityDivider } from "@/components/terminal/ActivityDivider";
 import { TradingChart } from "@/components/Chart/TradingChart";
 import { PositionsTable } from "@/components/PositionsTable/PositionsTable";
 import { TradingTicket } from "@/components/terminal/TradeManagementTicket";
@@ -31,7 +32,6 @@ import { useInactivityLock } from "@/hooks/useInactivityLock";
 import { startTerminalSession } from "@/lib/portalHandoff";
 import { SessionGate } from "@/components/terminal/SessionGate";
 import { PhoneNav, PhoneTradeBar } from "@/components/terminal/PhoneNav";
-import { SideRail } from "@/components/terminal/SideRail";
 import { AccountPanel } from "@/components/terminal/AccountPanel";
 
 function AccountHeader() {
@@ -50,6 +50,7 @@ export default function TerminalPage() {
   const density = useWorkspaceStore(s => s.density);
   const focus = useWorkspaceStore(s => s.focusChart);
   const alerts = useWorkspaceStore(s => s.alerts);
+  const tradesHeight = useWorkspaceStore(s => s.activityHeight);
   useEffect(() => {
     // A portal Trade link or saved session; otherwise show the account-entry screen.
     void startTerminalSession();
@@ -94,19 +95,20 @@ export default function TerminalPage() {
   const resetKey = `${practice}:${generation}:${symbol}`;
   if (access !== "granted") return <SessionGate />;
   return (
-    <div data-density={density} className={`xt ${focus ? 'is-focus' : ''}`} data-view={activityOnly ? 'activity' : 'trade'} data-panel={panel} data-trades={activityExpanded ? 'open' : 'closed'}>
+    <div data-density={density} className={`xt ${focus ? 'is-focus' : ''}`} data-view={activityOnly ? 'activity' : 'trade'} data-panel={panel} data-trades={activityExpanded ? 'open' : 'closed'} style={{ ['--trades-h' as string]: `${tradesHeight}px` }}>
       <AccountHeader />
       <div className="xt-banner"><TradingStatusBanner /></div>
       <OrderReceiptTracker/>
-      <SideRail />
       <main key={`${practice}:${generation}`} className="xt-main" aria-label="Trading workspace">
         <section id="workspace-watchlist" className="xt-panel xt-markets" aria-label="Markets">
           <PanelBoundary name="markets" className="xt-fill" resetKey={resetKey}><MarketsPanel /></PanelBoundary>
+          <MarketDetails />
         </section>
         <section id="workspace-chart" className="xt-panel xt-chart" aria-label="Price chart">
           <PanelBoundary name="chart" className="xt-fill" resetKey={resetKey}><TradingChart /></PanelBoundary>
           <PhoneTradeBar />
         </section>
+        <ActivityDivider />
         {/* Keep the ticket mounted: drafts, confirmations and reconciliation stay alive. */}
         <section id="workspace-ticket" className="xt-side" aria-label="Order ticket">
           <div className="xt-panel xt-order"><PanelBoundary name="order ticket" className="xt-fill" resetKey={resetKey}><TradingTicket /></PanelBoundary></div>
@@ -114,6 +116,7 @@ export default function TerminalPage() {
         </section>
         <section id="workspace-activity" className="xt-panel xt-trades" aria-label="Positions and history">
           <PanelBoundary name="activity panel" className="xt-fill" resetKey={resetKey}><PositionsTable docked /></PanelBoundary>
+          <TradesSummary />
         </section>
       </main>
       <StatusBar />

@@ -2,7 +2,7 @@ import {create} from 'zustand';
 import type {Order} from '@/types/trading';
 import type {OrderChanges} from '@/lib/connectedOrders';
 import type {ManagementAction,ManagementResult} from '@/lib/tradeManagement';
-export type ManagementSelection={key:string;generation:number;order:Order;action:ManagementAction;practice:boolean;initial?:OrderChanges;focus?:'sl'|'tp'|'entry'};
+export type ManagementSelection={key:string;generation:number;order:Order;action:ManagementAction;practice:boolean;initial?:OrderChanges;focus?:'sl'|'tp'|'entry';lots?:number};
 type State={selection?:ManagementSelection;results:Record<string,ManagementResult>;preview?:{id:string;changes:OrderChanges};select:(s:ManagementSelection|undefined)=>void;setPreview:(p:State['preview'])=>void;put:(r:ManagementResult)=>void;clearResult:(id:string)=>void;reset:()=>void};
 export const useTradeManagement=create<State>(set=>({
   results:{},

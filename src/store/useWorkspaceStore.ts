@@ -73,6 +73,7 @@ interface Workspace {
   notify: (v: string, kind?: ToastKind, options?: ToastOptions) => void;
   addAlert: (v: Omit<PriceAlert, "id">) => void;
   removeAlert: (id: string) => void;
+  moveAlert: (id: string, target: number, direction: 'above' | 'below') => void;
   triggerAlert: (id: string) => void;
 }
 export const useWorkspaceStore = create<Workspace>()(
@@ -140,6 +141,8 @@ export const useWorkspaceStore = create<Workspace>()(
         })),
       removeAlert: (id) =>
         set((s) => ({ alerts: s.alerts.filter((a) => a.id !== id) })),
+      moveAlert: (id, target, direction) =>
+        set((s) => ({ alerts: s.alerts.map((a) => a.id === id ? { ...a, target, direction, triggeredAt: undefined } : a) })),
       triggerAlert: (id) =>
         set((s) => ({
           alerts: s.alerts.map((a) =>

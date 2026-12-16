@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Star, RefreshCw, X, Plus, Check, Minus } from 'lucide-react';
+import { Search, Star, RefreshCw, X, Plus, Check, Minus, ChevronDown } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
 import { usePracticeStore } from '@/store/usePracticeStore';
@@ -14,6 +14,13 @@ import { viewInstrument } from '@/lib/tradingWorkflow';
 import { useMarketDisplay } from '@/hooks/useMarketDisplay';
 import { InstrumentIcon } from '@/components/terminal/InstrumentIcon';
 import type { SymbolItem } from '@/types/trading';
+import { useExecutableQuote } from '@/hooks/useExecutableQuote';
+import { isMarketClosed } from '@/lib/freshness';
+import { serverNow } from '@/lib/serverClock';
+import { quoteSpread } from '@/lib/marketPresentation';
+import { watchlistCategory } from '@/lib/watchlistView';
+import { PRACTICE_CONTRACTS } from '@/lib/practice';
+import { PRACTICE_VOLUME, formatLots } from '@/lib/volume';
 
 function extract(data: unknown): SymbolItem[] {
   if (Array.isArray(data)) return data;
@@ -112,7 +119,7 @@ function useListActions(markets: ReturnType<typeof useMarkets>) {
 type RowAction = { kind: 'add' | 'added' | 'manage'; busy: boolean; onAdd?: () => void; onRemove?: () => void; onFavorite?: () => void };
 
 function MarketRow({ item, selected, preview, action }: { item: SymbolItem; selected: boolean; preview: boolean; action: RowAction }) {
-  const { formatPrice } = useMarketDisplay();
+  const { formatPrice, instrument } = useMarketDisplay();
   const practice = usePracticeStore(s => s.mode === 'practice');
   const practiceTick = usePracticeStore(s => s.quotes[item.symbol]);
   const live = usePriceStore(s => s.prices[item.symbol]);
@@ -120,22 +127,57 @@ function MarketRow({ item, selected, preview, action }: { item: SymbolItem; sele
   const change = tick?.change24h == null ? undefined : Math.round(tick.change24h * 100) / 100 || 0;
   const hasChange = change != null && Number.isFinite(change);
   const name = plainName(item.symbol, item.name);
+  const digits = item.digits ?? instrument(item.symbol).digits ?? 5;
+  // Spread in points: the smallest price step, as MetaTrader shows it.
+  const spread = tick && tick.ask >= tick.bid ? Math.round((tick.ask - tick.bid) * 10 ** digits) : undefined;
+  const dir = tick?.direction === 'up' ? 'is-up' : tick?.direction === 'down' ? 'is-down' : '';
   return <div className={`xt-mrow ${selected ? 'is-selected' : ''}`} data-symbol={item.symbol}>
-    <button type="button" className="xt-mrow-main" aria-label={`View ${item.symbol}`} aria-pressed={selected} onClick={() => viewInstrument(item.symbol)}>
-      <InstrumentIcon symbol={item.symbol} size="sm" />
-      <span className="xt-mrow-name"><strong>{name}</strong><small>{item.symbol}</small></span>
-      <span className="xt-mrow-price">{formatPrice(tick?.bid, item.symbol)}</span>
-      <span className={`xt-mrow-change ${hasChange ? change > 0 ? 'is-up' : change < 0 ? 'is-down' : '' : ''}`}>{hasChange ? `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%` : '—'}</span>
+    {action.kind === 'manage'
+      ? <button type="button" className={`xt-mrow-star ${item.isFavorite ? 'is-on' : ''}`} aria-label={`${item.isFavorite ? 'Remove' : 'Add'} ${item.symbol} ${item.isFavorite ? 'from' : 'to'} favourites`} aria-pressed={!!item.isFavorite} title={item.isFavorite ? 'In favourites' : 'Add to favourites'} onClick={action.onFavorite}><Star /></button>
+      : <span className="xt-mrow-star" aria-hidden="true" />}
+    <button type="button" className="xt-mrow-main" aria-label={`View ${item.symbol}, ${name}`} aria-pressed={selected} title={name} onClick={() => viewInstrument(item.symbol)}>
+      <span className="xt-mrow-name"><strong>{item.symbol}</strong><small className={hasChange ? change > 0 ? 'is-up' : change < 0 ? 'is-down' : '' : ''}>{hasChange ? `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toFixed(2)}%` : name}</small></span>
+      <span className={`xt-mrow-price ${dir}`}>{formatPrice(tick?.bid, item.symbol)}</span>
+      <span className={`xt-mrow-price ${dir}`}>{formatPrice(tick?.ask, item.symbol)}</span>
+      <span className="xt-mrow-spread">{spread === undefined ? '—' : spread}</span>
     </button>
     <span className="xt-mrow-tools">
       {action.kind === 'add' && <button type="button" className="xt-mrow-add" aria-label={`Add ${item.symbol} to your list`} title="Add to your list" disabled={action.busy} onClick={action.onAdd}>{action.busy ? <RefreshCw className="spin" /> : <Plus />}</button>}
       {action.kind === 'added' && <span className="xt-mrow-added" title="In your list"><Check /><span className="sr-only">In your list</span></span>}
-      {action.kind === 'manage' && <>
-        {action.onRemove && <button type="button" className="xt-mrow-remove" aria-label={`Remove ${item.symbol} from your list`} title="Remove from your list" disabled={action.busy} onClick={action.onRemove}><Minus /></button>}
-        <button type="button" className={`xt-mrow-star ${item.isFavorite ? 'is-on' : ''}`} aria-label={`${item.isFavorite ? 'Remove' : 'Add'} ${item.symbol} ${item.isFavorite ? 'from' : 'to'} favourites`} aria-pressed={!!item.isFavorite} onClick={action.onFavorite}><Star /></button>
-      </>}
+      {action.kind === 'manage' && action.onRemove && <button type="button" className="xt-mrow-remove" aria-label={`Remove ${item.symbol} from your list`} title="Remove from your list" disabled={action.busy} onClick={action.onRemove}><Minus /></button>}
     </span>
   </div>;
+}
+
+/** Contract terms for the market on the chart, under the market list. Only what the account reports is shown. */
+export function MarketDetails() {
+  const symbol = useUIStore(s => s.activeSymbol);
+  const authenticated = useUIStore(s => s.isAuthenticated);
+  const practice = usePracticeStore(s => s.mode === 'practice');
+  const [open, setOpen] = useState(true);
+  const { instrument, formatPrice } = useMarketDisplay();
+  const quote = useExecutableQuote(symbol);
+  const stocks = useGetAllStocksQuery(undefined, { skip: practice || !authenticated });
+  const item = instrument(symbol);
+  const spec = practice ? { ...item, contractSize: PRACTICE_CONTRACTS[symbol] ?? item.contractSize, minLots: PRACTICE_VOLUME.min, maxLots: PRACTICE_VOLUME.max, lotStep: PRACTICE_VOLUME.step } : stocks.currentData?.find(s => s.symbol === symbol) ?? item;
+  const closed = !practice && isMarketClosed(quote, serverNow());
+  const category = watchlistCategory({ ...item, symbol });
+  const unit = category === 'Metals' ? 'oz' : category === 'Forex' || category === 'Crypto' ? symbol.slice(0, 3) : 'units';
+  const rows: [string, string][] = [
+    ['Contract', spec.contractSize ? `${spec.contractSize.toLocaleString('en-US')} ${unit} per lot` : '—'],
+    ['Lot size', spec.minLots !== undefined && spec.maxLots !== undefined ? `${formatLots(spec.minLots)} to ${formatLots(spec.maxLots)}${spec.lotStep ? `, step ${formatLots(spec.lotStep)}` : ''}` : '—'],
+    ['Spread now', formatPrice(quoteSpread(quote), symbol)],
+    ...(practice ? [['Leverage', '1:100'] as [string, string]] : []),
+    ['Price digits', String(spec.digits ?? item.digits ?? '—')],
+  ];
+  return <section className="xt-details" aria-label={`${symbol} details`}>
+    <button type="button" className="xt-details-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <b>{plainName(symbol, item.name)}</b>
+      <span className={`xt-details-state ${closed ? 'is-closed' : 'is-open'}`}>{practice ? 'Practice prices' : closed ? 'Market closed' : 'Market open'}</span>
+      <ChevronDown aria-hidden="true" />
+    </button>
+    {open && <dl className="xt-kv">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+  </section>;
 }
 
 type Scope = 'list' | 'favorites' | 'all';
@@ -180,13 +222,13 @@ export function MarketsPanel() {
   const openCatalogue = () => { setScope('all'); requestAnimationFrame(() => input.current?.focus()); };
   return <div className="xt-markets-panel">
     <div className="xt-panel-head">
-      <label className="xt-filter"><Search aria-hidden="true" /><input ref={input} id="market-search" type="search" aria-label="Search markets" placeholder={browsing ? 'Search all markets' : 'Search markets'} value={search} onChange={e => setSearch(e.target.value)} />{search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><X /></button>}</label>
+      <label className="xt-filter"><Search aria-hidden="true" /><input ref={input} id="market-search" type="search" aria-label="Search markets" placeholder={browsing ? 'Search all markets' : 'Search or add a market'} value={search} onChange={e => setSearch(e.target.value)} />{search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><X /></button>}</label>
       <button type="button" className="xt-add-markets" aria-label="Add markets to your list" title="Add markets" onClick={openCatalogue}><Plus /></button>
     </div>
     <div className="xt-scope" role="group" aria-label="Which markets">
-      {([['list', 'My list'], ['favorites', 'Favourites'], ['all', 'All markets']] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={!searching && scope === k} onClick={() => { setScope(k); setSearch(''); }}>{label}</button>)}
+      {([['list', 'My list', items.length], ['favorites', 'Favourites', items.filter(i => i.isFavorite).length], ['all', 'All markets', undefined]] as const).map(([k, label, count]) => <button key={k} type="button" aria-pressed={!searching && scope === k} onClick={() => { setScope(k); setSearch(''); }}>{label}{count !== undefined && <em>{count}</em>}</button>)}
     </div>
-    <div className="xt-mhead" aria-hidden="true"><span>{searching ? 'All markets' : 'Market'}</span><span>Price</span><span>Today</span></div>
+    <div className="xt-mhead" aria-hidden="true"><span /><span>{searching ? 'All markets' : 'Market'}</span><span>Sell</span><span>Buy</span><span title="Spread in points">Spr</span></div>
     <div className="xt-mlist" ref={box}>
       {loading ? <p className="xt-empty"><RefreshCw className="spin" />Loading markets…</p>
         : failed ? <p className="xt-empty">Markets couldn’t be loaded.<button type="button" className="xt-link" onClick={() => activeQuery.refetch()}>Try again</button></p>

@@ -61,7 +61,7 @@ export function AccountSwitcher(summary: AccountSummary) {
   return <>
     <button className="account-selector" aria-label={`Switch account, ${kind}${!practice && active ? ` ${active.username}` : ''}`} aria-haspopup="dialog" aria-expanded={open} disabled={!hydrated} onClick={() => setOpen(true)}>
       <span className={`account-kind-chip ${practice ? 'is-practice' : active?.kind === 'real' ? 'is-real' : 'is-demo'}`}>{practice ? 'Practice' : active?.kind === 'real' ? 'Live' : active ? accountKindLabel(active.kind) : 'Offline'}</span>
-      <span className="account-selector-text"><strong>{money(summary.balance, currency)}</strong><small>{practice ? 'Virtual funds' : active ? [active.username, active.nickname].filter(Boolean).join(' · ') : 'Not connected'}</small></span>
+      <span className="account-selector-text" title={practice ? 'Virtual funds' : active ? [active.username, active.nickname].filter(Boolean).join(' · ') : 'Not connected'}><strong>{money(summary.equity ?? summary.balance, currency)}</strong><small>{summary.equity !== undefined ? 'equity' : 'balance'}</small></span>
       <ChevronDown />
     </button>
     {open && <Dialog title="Switch account" className="account-switch-dialog" onClose={() => setOpen(false)}>
