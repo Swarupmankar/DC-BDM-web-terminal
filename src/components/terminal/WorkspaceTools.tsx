@@ -138,6 +138,7 @@ export function WorkspaceTools() {
       {w.alertOpen && (
         <Dialog
           title={`Price alert · ${symbol}`}
+          initialFocus={() => document.getElementById("alert-target-price")}
           onClose={() => {
             w.setAlertOpen(false);
             setError("");
@@ -179,7 +180,9 @@ export function WorkspaceTools() {
               <label>
                 Target price
                 <input
+                  id="alert-target-price"
                   type="number"
+                  inputMode="decimal"
                   step="any"
                   min="0.000001"
                   value={target}

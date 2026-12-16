@@ -39,6 +39,10 @@ import { watchlistCategory } from '@/lib/watchlistView';
 import { formatLots } from '@/lib/volume';
 const usd = (n: number | undefined, signed = false) =>
   n === undefined ? "—" : `${signed ? (n > 0 ? "+" : n < 0 ? "−" : "") : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+// Hints under stop loss / take profit: big amounts (often half-typed prices) shorten to 26.7K so they fit their column.
+const COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+const hintUsd = (n: number | undefined) => n !== undefined && Math.abs(n) >= 10000 ? `${n > 0 ? "+" : "−"}$${COMPACT.format(Math.abs(n))}` : usd(n, true);
+const tone = (n: number | undefined) => n === undefined ? "" : n < 0 ? "negative" : n > 0 ? "positive" : "";
 export function OrderEntry({ docked = false }: { docked?: boolean }) {
   const { formatPrice, instrument } = useMarketDisplay();
   const activeAccount = useAccountStore(s => s.accounts.find(a => a.id === s.activeId));
@@ -193,7 +197,8 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
     : !quoteReady ? "Waiting for a fresh quote…" : null;
   const equity = useAccountMetrics().equity;
   const pctOf = (value?: number) => value !== undefined && equity ? `${(Math.abs(value) / equity * 100).toFixed(1)}%` : '';
-  const ratio = protectedLoss && protectedGain ? protectedGain / protectedLoss : undefined;
+  // Only a real stop (a loss) and a real target (a gain) make a ratio; a level on the wrong side shows none.
+  const ratio = protectedLoss && protectedGain && (risk.atStop ?? 0) < 0 && (risk.atTarget ?? 0) > 0 ? protectedGain / protectedLoss : undefined;
   const setLevel = (level: 'sl' | 'tp', value: string) => {
     if (level === 'sl') u.setStopLoss(value); else u.setTakeProfit(value);
     const other = level === 'sl' ? u.takeProfit : u.stopLoss;
@@ -275,12 +280,12 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
             <label className="xt-protect-field">
               <span>Stop loss</span>
               <span className="xt-price-input"><input type="number" inputMode="decimal" step="any" value={u.stopLoss} onChange={(e) => setLevel('sl', e.target.value)} placeholder="Not set" aria-label="Stop loss" /><small>price</small></span>
-              <small className={`risk-hint ${u.stopLoss && risk.atStop !== undefined ? "negative" : ""}`}>{u.stopLoss ? <>{usd(risk.atStop, true)} <em>{pctOf(risk.atStop)}</em></> : "Optional"}</small>
+              <small className={`risk-hint ${u.stopLoss ? tone(risk.atStop) : ""}`}>{u.stopLoss ? <><span>{hintUsd(risk.atStop)}</span> <em>{pctOf(risk.atStop)}</em></> : "Optional"}</small>
             </label>
             <label className="xt-protect-field">
               <span>Take profit</span>
               <span className="xt-price-input"><input type="number" inputMode="decimal" step="any" value={u.takeProfit} onChange={(e) => setLevel('tp', e.target.value)} placeholder="Not set" aria-label="Take profit" /><small>price</small></span>
-              <small className={`risk-hint ${u.takeProfit && risk.atTarget !== undefined ? "positive" : ""}`}>{u.takeProfit ? <>{usd(risk.atTarget, true)} <em>{pctOf(risk.atTarget)}</em></> : "Optional"}</small>
+              <small className={`risk-hint ${u.takeProfit ? tone(risk.atTarget) : ""}`}>{u.takeProfit ? <><span>{hintUsd(risk.atTarget)}</span> <em>{pctOf(risk.atTarget)}</em></> : "Optional"}</small>
             </label>
           </div>
           {ratio !== undefined && Number.isFinite(ratio) && <div className="xt-rr" aria-label={`Risk to reward 1 to ${ratio.toFixed(1)}`}>
@@ -311,9 +316,11 @@ export function OrderEntry({ docked = false }: { docked?: boolean }) {
         <button className={`xt-place ${side.toLowerCase()}`} onClick={()=>act(side)} disabled={locked || !executable || !specReady || (u.orderMode==='MARKET' ? !!sideIssues[side] : !!check(draft))} aria-label={`${needsReview(Number(volume))?'Review ':''}${placeLabel}`} aria-describedby="ticket-side-hint">
           {needsReview(Number(volume))?'Review: ':''}{placeLabel}
         </button>
+        <div className="xt-foot-status">
         <small id="ticket-side-hint" className="ticket-side-hint">{!(quoteReady && specReady) ? 'Waiting for live prices' : u.orderMode==='MARKET' ? sideIssues[side] ?? '' : ''}</small>
-        <p className="xt-submit-hint" aria-live="polite">{needsReview(Number(volume)) ? 'Large size: you will check the details before it is sent.' : u.orderMode==='MARKET' ? (entryAt !== undefined && lots > 0 ? `${sideWord === 'buy' ? 'Buys' : 'Sells'} at about ${formatPrice(entryAt, symbol)}` : 'Fills at the next price') : entryPrice > 0 ? `Opens if the price ${triggerWord} to ${formatPrice(entryPrice, symbol)}` : 'Waits for your price'}</p>
+        <p className="xt-submit-hint" aria-live="polite">{needsReview(Number(volume)) ? 'Large order: you will review it before it is sent.' : u.orderMode==='MARKET' ? (entryAt !== undefined && lots > 0 ? `${sideWord === 'buy' ? 'Buys' : 'Sells'} at about ${formatPrice(entryAt, symbol)}` : 'Fills at the next price') : entryPrice > 0 ? `Opens if the price ${triggerWord} to ${formatPrice(entryPrice, symbol)}` : 'Waits for your price'}</p>
         {blockedReason && canExecute && <p className="helper ticket-blocked" role="status">{blockedReason}</p>}
+        </div>
         {!practice && !u.isAuthenticated && (
           <a className="text-button connect-inline" href={PORTAL_SIGN_IN}>
             Open an account from your client portal

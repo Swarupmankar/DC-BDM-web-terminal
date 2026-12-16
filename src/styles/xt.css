@@ -41,9 +41,9 @@
   /* Interface size: every Desk size is multiplied by --k. Standard (stored as 'compact', the default) is 110%, Large 120%. */
   --k: 1.2;
 }
-.xt[data-density='compact'] { --k: 1.1; }
+:root[data-density='compact'] { --k: 1.1; }
 /* Narrow desktops keep the chart roomy: each size steps down one notch below 1280px. */
-@media (max-width: 1279px) { .xt { --k: 1.1; } .xt[data-density='compact'] { --k: 1; } }
+@media (max-width: 1279px) { :root { --k: 1.1; } :root[data-density='compact'] { --k: 1; } }
 :root.dark, :root[data-mm-theme='dark'] {
   /* The chart and the dialogs read these. */
   --mm-bg-h: 216 31% 5%;  --mm-surface-h: 213 30% 7.3%;  --mm-surface-2-h: 214 31% 10.2%;
@@ -92,7 +92,11 @@
 .xt :is(h1, h2, h3, p) { margin: 0; }
 :where(.xt) button { font: inherit; color: inherit; cursor: pointer; }
 :where(.xt) button:disabled { cursor: not-allowed; }
-.xt :focus-visible { outline: 2px solid var(--x-accent); outline-offset: 1px; border-radius: 6px; }
+.xt :focus-visible { outline: 2px solid var(--x-accent); outline-offset: 1px; }
+/* Inputs that sit inside a framed field light up the frame, not a ring around the bare input. */
+.xt :is(.xt-stepper, .xt-price-input, .xt-filter, .xt-oc-lots, .activity-search) input:focus-visible { outline: none; }
+.xt :is(.xt-stepper, .xt-price-input, .xt-filter):focus-within { border-color: var(--x-accent); }
+.xt .xt-pending input:focus-visible { outline: none; }
 .xt svg { flex: none; }
 .xt-fill { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
 .xt-link { display: inline-flex; align-items: center; gap: calc(4px * var(--k)); padding: 0; border: 0; background: none; color: var(--x-accent-ink); font-size: calc(12.5px * var(--k)); font-weight: 500; text-decoration: none; }
@@ -602,12 +606,13 @@
 .xt-protect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(8px * var(--k)); }
 .xt-protect-field { display: flex; flex-direction: column; gap: calc(4px * var(--k)); min-width: 0; font-size: calc(12px * var(--k)); font-weight: 500; color: var(--x-ink-2); }
 .xt-price-input { display: flex; align-items: center; height: calc(32px * var(--k)); padding-right: calc(8px * var(--k)); border: 1px solid var(--x-line-2); border-radius: var(--x-r); background: var(--x-app); }
-.xt-price-input:focus-within { border-color: var(--x-ink-3); }
+.xt-price-input:focus-within { border-color: var(--x-accent); }
 .xt-price-input input { flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0 calc(9px * var(--k)); border: 0; outline: 0; background: transparent; box-shadow: none; font: 500 calc(12.5px * var(--k)) var(--x-num); }
 .xt-price-input input::placeholder { font-family: var(--x-font); color: var(--x-ink-3); }
 .xt-price-input small { font-size: calc(10.5px * var(--k)); font-weight: 400; color: var(--x-ink-3); }
-.xt-protect-field .risk-hint { display: flex; justify-content: space-between; gap: calc(6px * var(--k)); font: 600 calc(11.5px * var(--k)) var(--x-num); color: var(--x-ink-3); }
-.xt-protect-field .risk-hint em { font-style: normal; font-weight: 400; color: var(--x-ink-3); }
+.xt-protect-field .risk-hint { display: flex; align-items: center; justify-content: space-between; min-width: 0; height: calc(16px * var(--k)); line-height: calc(16px * var(--k)); white-space: nowrap; gap: calc(6px * var(--k)); font: 600 calc(11.5px * var(--k)) var(--x-num); color: var(--x-ink-3); }
+.xt-protect-field .risk-hint > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xt-protect-field .risk-hint em { flex: none; font-style: normal; font-weight: 400; color: var(--x-ink-3); }
 .xt-protect-field .risk-hint.negative { color: var(--x-down); }
 .xt-protect-field .risk-hint.positive { color: var(--x-up); }
 .xt-protect-field .risk-hint:not(.negative):not(.positive) { font: 400 calc(11px * var(--k)) var(--x-font); }
@@ -619,7 +624,7 @@
 .xt-rr-text { display: flex; justify-content: space-between; font-size: calc(11.5px * var(--k)); color: var(--x-ink-3); }
 .xt-rr-text b { font: 600 calc(11.5px * var(--k)) var(--x-num); color: var(--x-ink); }
 .xt-pending input, .xt-input-action input { width: 100%; height: calc(32px * var(--k)); padding: 0 calc(36px * var(--k)) 0 calc(9px * var(--k)); border: 1px solid var(--x-line-2); border-radius: var(--x-r); outline: 0; background: var(--x-app); box-shadow: none; font: 500 calc(13px * var(--k)) var(--x-num); }
-.xt-pending input:focus { border-color: var(--x-ink-3); }
+.xt-pending input:focus { border-color: var(--x-accent); }
 .xt-input-action { position: relative; display: block; }
 .xt-input-action button { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: calc(26px * var(--k)); height: calc(26px * var(--k)); padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--x-ink-3); }
 .xt-input-action button:hover { color: var(--x-ink); background: var(--x-hover); }
@@ -635,6 +640,10 @@
 .xt-place:disabled { opacity: .45; }
 .xt .ticket-side-hint { font-size: calc(11.5px * var(--k)); color: var(--x-ink-3); text-align: center; }
 .xt .ticket-side-hint:empty { display: none; }
+/* One status line under the order button, in a slot that keeps its height, so typing never shifts the form. A problem wins over the price note. */
+.xt-foot-status { display: flex; flex-direction: column; justify-content: center; gap: calc(2px * var(--k)); min-height: calc(32px * var(--k)); }
+.xt-foot-status .ticket-side-hint:not(:empty) ~ .xt-submit-hint, .xt-foot-status:has(.ticket-blocked) .xt-submit-hint { display: none; }
+.xt-foot-status .ticket-blocked { margin: 0; font-size: calc(11.5px * var(--k)); text-align: center; color: var(--x-down); }
 .xt-submit-hint { font-size: calc(11.5px * var(--k)); color: var(--x-ink-3); text-align: center; }
 .xt-submit-note { font-size: calc(11px * var(--k)); color: var(--x-ink-3); text-align: center; }
 .xt .execution-notice { display: flex; gap: calc(8px * var(--k)); padding: calc(8px * var(--k)) calc(10px * var(--k)); border: 1px solid var(--x-line-2); border-radius: var(--x-r); background: var(--x-raised); font-size: calc(12px * var(--k)); }
@@ -816,12 +825,23 @@
 .account-panel-links { display: flex; align-items: center; justify-content: space-between; gap: calc(12px * var(--k)); margin-top: calc(14px * var(--k)); font-size: calc(13px * var(--k)); }
 .account-panel-links > span { display: flex; gap: calc(14px * var(--k)); }
 .terminal-dialog .preference-row select { width: auto; min-width: calc(140px * var(--k)); flex: none; }
+/* Dialogs open from a fixed point near the top, so a message appearing while typing does not make them jump. */
+@media (min-width: 1000px) { .dialog-backdrop { align-items: flex-start; padding-top: max(20px, 10vh); } }
+.terminal-dialog input[type='number'] { -moz-appearance: textfield; }
+.terminal-dialog input::-webkit-outer-spin-button, .terminal-dialog input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* Small menus (More order types and the like) in the Desk's size. */
+.xt .toolbar-menu-content { width: calc(220px * var(--k)); padding: calc(4px * var(--k)); border: 1px solid var(--x-line-2); border-radius: 6px; background: var(--x-raised); box-shadow: var(--x-shadow); }
+.xt .toolbar-menu-content button { display: flex; align-items: center; gap: calc(8px * var(--k)); width: 100%; min-height: 0; height: calc(30px * var(--k)); padding: 0 calc(10px * var(--k)); border: 0; border-radius: 4px; background: transparent; color: var(--x-ink); font-size: calc(12.5px * var(--k)); font-weight: 500; text-align: left; }
+.xt .toolbar-menu-content button:hover:not(:disabled), .xt .toolbar-menu-content button:focus-visible { background: var(--x-hover); }
+.xt .toolbar-menu-content button[aria-pressed='true'] { color: var(--x-accent-ink); }
+.xt .toolbar-menu-content button:disabled { color: var(--x-ink-3); opacity: .6; }
+.xt .toolbar-menu-content svg { width: calc(14px * var(--k)); height: calc(14px * var(--k)); }
 .terminal-dialog .sound-preview { width: 100%; justify-content: center; }
 
 /* ================================================================ phone */
 .phone-nav, .phone-trade-bar { display: none; }
 @media (max-width: 999px) {
-  .xt[data-density] { --k: 1; } /* touch targets keep their full size on phones */
+  :root, :root[data-density] { --k: 1; } /* touch targets keep their full size on phones */
   .xt { grid-template-columns: minmax(0, 1fr); grid-template-rows: calc(48px * var(--k)) auto minmax(0, 1fr) calc(58px * var(--k)); grid-template-areas: 'top' 'banner' 'main' 'phonenav'; }
   .xt-status, .xt-search, .xt-tabs-bar, .xt-brand .terminal-brand-sub, .xt-brand .terminal-wordmark, .xt-top .notification-button, .xt .account-selector > svg { display: none; }
   .xt-dock { padding-left: calc(8px * var(--k)); }
@@ -933,3 +953,12 @@
 .xt .ticket-result-state h3 { font-size: calc(14px * var(--k)); font-weight: 600; }
 .xt .ticket-result-actions { display: flex; flex-wrap: wrap; gap: calc(6px * var(--k)); }
 .xt .management-pending-strip { display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--k)); padding: calc(8px * var(--k)) calc(14px * var(--k)); background: rgba(251, 191, 36, .1); font-size: calc(12px * var(--k)); color: var(--x-warn); }
+
+/* ================================================================ market search window */
+/* The search box is one frame: the input inside it carries no box of its own. */
+.terminal-dialog .market-search-wrap input { height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.terminal-dialog .market-search-wrap input:focus-visible { outline: none; box-shadow: none; }
+.terminal-dialog .market-search-wrap:focus-within { border-color: var(--x-accent); }
+.instrument-picker-list .market-filter-controls { padding: 8px 18px 6px; }
+.market-star-hint { display: block; }
+.market-star-hint svg { display: inline-block; width: 13px; height: 13px; margin-right: 6px; vertical-align: -2px; }

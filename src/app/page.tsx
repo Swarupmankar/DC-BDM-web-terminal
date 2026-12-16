@@ -48,6 +48,8 @@ export default function TerminalPage() {
   const activityExpanded = useWorkspaceStore(s => s.activityExpanded);
   const activityOnly = useWorkspaceStore(s => s.activityMaximized);
   const density = useWorkspaceStore(s => s.density);
+  // The size factor is read from <html>, so dialogs opened outside the page root match it.
+  useEffect(() => { document.documentElement.dataset.density = density; }, [density]);
   const focus = useWorkspaceStore(s => s.focusChart);
   const alerts = useWorkspaceStore(s => s.alerts);
   const tradesHeight = useWorkspaceStore(s => s.activityHeight);

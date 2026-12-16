@@ -131,8 +131,11 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
   useEffect(() => {
     if (!bulkMenu) return;
     const close = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setBulkMenu(false); };
+    // Escape closes the menu too and hands focus back to its button.
+    const key = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; e.preventDefault(); setBulkMenu(false); menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus(); };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", key); };
   }, [bulkMenu]);
   const policy = useExecutionPolicy();
   const generation = useAccountStore(s => s.generation);
@@ -366,7 +369,7 @@ export function PositionsTable({ standalone = false, docked = false }: { standal
         </div>
       </div>
       {tab !== 'alerts' && (filtersOpen || !!query || tab === 'history') && <div className="activity-query-bar">
-        <label className="activity-search"><Search /><input aria-label="Search trading activity" placeholder="Search symbol or order ID" value={query} onChange={e=>setQuery(e.target.value)} />{query && <button className="icon-button" aria-label="Clear activity search" onClick={()=>setQuery('')}><X /></button>}</label>
+        <label className="activity-search"><Search /><input aria-label="Search trading activity" placeholder="Search symbol or order ID" value={query} autoFocus={filtersOpen && !query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{ if (e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); if (query) setQuery(''); else setFiltersOpen(false); }} />{query && <button className="icon-button" aria-label="Clear activity search" onClick={()=>setQuery('')}><X /></button>}</label>
         {tab === 'history' && <select aria-label="History status" value={status} onChange={e=>setStatus(e.target.value as ActivityStatus)}><option value="all">All records</option><option value="closed">Closed trades</option><option value="cancelled">Cancelled orders</option></select>}
         <select aria-label="Sort trading activity" value={sort} onChange={e=>setSort(e.target.value as ActivitySort)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="profit">Highest P&amp;L</option><option value="symbol">Instrument A–Z</option></select>
         <span className="activity-result-count">{records.length} of {allRecords.length} records</span>

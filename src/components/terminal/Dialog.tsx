@@ -56,6 +56,10 @@ export function Dialog({
       document.removeEventListener("keydown", key);
       // Wait a frame so the closed row has left the DOM before choosing a fallback.
       requestAnimationFrame(() => {
+        // Focus already inside an open dialog (this one re-mounted, or another opened): leave it there,
+        // so typing goes where the person expects.
+        const now = document.activeElement;
+        if (now && now !== document.body && now.closest('[role="dialog"]')?.isConnected) return;
         if (before?.isConnected) before.focus();
         else restoreRef.current?.()?.focus();
       });
