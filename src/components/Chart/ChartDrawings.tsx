@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { Crosshair, TrendingUp, MoveUpRight, SeparatorHorizontal, Ruler, Magnet, Eye, EyeOff, Trash2, X } from 'lucide-react';
 import { useDrawings, type Drawing, type DrawingPoint, type DrawingTool } from '@/store/useDrawings';
 import type { ChartEngine } from './useChartEngine';
+import { useInterfaceScale } from '@/hooks/useInterfaceScale';
 
 const TOOLS: [DrawingTool, string, typeof Crosshair][] = [
   ['cursor', 'Crosshair', Crosshair],
@@ -31,6 +32,7 @@ type Drag = { id: string; part: 'a' | 'b' | 'both'; start: { x: number; y: numbe
 /** Drawings on the price chart, kept per market. Points are bar time and price, so they stay put when the chart scrolls or zooms. */
 export function ChartDrawings({ engine, symbol, digits }: { engine: ChartEngine | null; symbol: string; digits: number }) {
   const d = useDrawings();
+  const k = useInterfaceScale();
   const items = d.bySymbol[symbol] ?? [];
   const [, redraw] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -162,7 +164,7 @@ export function ChartDrawings({ engine, symbol, digits }: { engine: ChartEngine 
         return <g key={item.id} className={`xt-drawing is-${item.kind} ${on ? 'is-selected' : ''}`}>
           <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} className="xt-drawing-line" />
           <line x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} className="xt-drawing-hit" onPointerDown={e => grab(e, item, 'both')} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} />
-          {item.kind === 'hline' && <g className="xt-drawing-price" transform={`translate(${width - 6} ${g.y1})`}><rect x={-62} y={-9} width={62} height={18} rx={3} /><text x={-31} y={4} textAnchor="middle">{price(item.a.p)}</text></g>}
+          {item.kind === 'hline' && <g className="xt-drawing-price" transform={`translate(${width - 6} ${g.y1}) scale(${k})`}><rect x={-62} y={-9} width={62} height={18} rx={3} /><text x={-31} y={4} textAnchor="middle">{price(item.a.p)}</text></g>}
           {on && item.kind !== 'hline' && (['a', 'b'] as const).map(part => <circle key={part} cx={g[part].x} cy={g[part].y} r={5} className="xt-drawing-handle" onPointerDown={e => grab(e, item, part)} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd} />)}
         </g>;
       })}
@@ -173,11 +175,11 @@ export function ChartDrawings({ engine, symbol, digits }: { engine: ChartEngine 
         const la = engine.chart.timeScale().coordinateToLogical(a.x), lb = engine.chart.timeScale().coordinateToLogical(b.x);
         const bars = la === null || lb === null ? 0 : Math.round(Number(lb) - Number(la));
         const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
-        const labelY = Math.min(height - 14, Math.max(14, change >= 0 ? y - 14 : y + h + 14));
+        const labelY = Math.min(height - 14 * k, Math.max(14 * k, change >= 0 ? y - 14 * k : y + h + 14 * k));
         return <g className={`xt-measure ${change >= 0 ? 'is-up' : 'is-down'}`}>
           <rect x={x} y={y} width={w} height={h} />
           <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-          <g transform={`translate(${Math.min(width - 90, Math.max(90, x + w / 2))} ${labelY})`}><rect x={-88} y={-10} width={176} height={20} rx={3} /><text textAnchor="middle" y={4}>{change >= 0 ? '+' : '−'}{price(Math.abs(change))} ({change >= 0 ? '+' : '−'}{Math.abs(pct).toFixed(2)}%) · {Math.abs(bars)} bars</text></g>
+          <g transform={`translate(${Math.min(width - 90 * k, Math.max(90 * k, x + w / 2))} ${labelY}) scale(${k})`}><rect x={-88} y={-10} width={176} height={20} rx={3} /><text textAnchor="middle" y={4}>{change >= 0 ? '+' : '−'}{price(Math.abs(change))} ({change >= 0 ? '+' : '−'}{Math.abs(pct).toFixed(2)}%) · {Math.abs(bars)} bars</text></g>
         </g>;
       })()}
     </svg>

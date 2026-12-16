@@ -1,13 +1,14 @@
 'use client';
 import { useMarketDisplay } from '@/hooks/useMarketDisplay';
 import { shiftPendingEntry } from '@/lib/contracts';
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useTheme } from '@/theme/theme';
 import { readChartPalette } from '@/lib/chartPalette';
 import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react';
 import type { ChartEngine, ChartLevel } from './useChartEngine';
 import { usePracticeStore } from '@/store/usePracticeStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { useInterfaceScale } from '@/hooks/useInterfaceScale';
 import { projectedPracticePnl, practicePnl, movePracticeLevel, type PracticeOrder, type PracticeLevel } from '@/lib/practice';
 import { chartDragCoordinate } from '@/lib/chartInteraction';
 import { layoutChartOverlays } from '@/lib/chartOverlayLayout';
@@ -70,6 +71,19 @@ export function ChartPositionOverlay({ engine, order, orders, onSelect, onEdit, 
     const latest = useRef({ order, orders, draft, visible, displayOrder, even });
     latest.current = { order, orders, draft, visible, displayOrder, even };
     const notify = useWorkspaceStore(s => s.notify);
+    const k = useInterfaceScale();
+    // Where the one-click buy/sell panel sits over the plot, so zone labels can keep clear of it.
+    const root = useRef<HTMLDivElement>(null);
+    const [panelBox, setPanelBox] = useState<{ right: number; bottom: number } | null>(null);
+    useLayoutEffect(() => {
+        const host = root.current, panel = host?.closest('.xt-chart-panel')?.querySelector('.xt-oneclick');
+        let next: { right: number; bottom: number } | null = null;
+        if (host && panel) {
+            const a = host.getBoundingClientRect(), b = panel.getBoundingClientRect();
+            if (b.width) next = { right: Math.round(b.right - a.left), bottom: Math.round(b.bottom - a.top) };
+        }
+        setPanelBox(prev => prev?.right === next?.right && prev?.bottom === next?.bottom ? prev : next);
+    });
     const price = (level: PracticeLevel) => level === 'entry' ? displayOrder?.openPrice : displayOrder?.[level];
     const levelsKey = orders.map(o => `${o.id}:${o.status}:${o.openPrice}:${o.sl}:${o.tp}:${o.lotSize}`).join('|');
 
@@ -205,7 +219,7 @@ export function ChartPositionOverlay({ engine, order, orders, onSelect, onEdit, 
         ...(['sl', 'tp'] as const).flatMap(level => price(level) === undefined ? [] : [{ id: level, kind: level, order, selected: true, y: geometry.coordinates[level], price: price(level)! }]),
         ...(even ? [{ id: 'break-even', group: 'break-even', kind: 'entry' as PracticeLevel, order, selected: true, y: geometry.coordinates['break-even'], price: even.price }] : []),
     ];
-    const layout = layoutChartOverlays(rows, geometry.height, { top: 32, bottom: 18, gap: 30 });
+    const layout = layoutChartOverlays(rows, geometry.height, { top: Math.round(32 * k), bottom: Math.round(18 * k), gap: Math.round(30 * k) });
     const labels = layout.labels;
     const labelRight = Math.max(0, Math.round(geometry.width - 12));
     const currentOrders = (list: PracticeOrder[]) => list.flatMap(o => { const current = orders.find(active => active.id === o.id); return current ? [current] : []; });
@@ -223,8 +237,15 @@ export function ChartPositionOverlay({ engine, order, orders, onSelect, onEdit, 
     })();
     const clampY = (y: number) => Math.max(0, Math.min(geometry.height, y));
     // A fresh trade's zone is a narrow strip under the tags: its labels then sit just left of it.
-    const zoneLabelX = zone && geometry.width - zone.x0 < 380 ? { left: zone.x0 - 8, transform: 'translate(-100%, -50%)' } : { left: (zone?.x0 ?? 0) + 8 };
-    return <div className="chart-position-overlay">
+    const zoneLabelX = zone && geometry.width - zone.x0 < 380 * k ? { left: zone.x0 - 8, transform: 'translate(-100%, -50%)' } : { left: (zone?.x0 ?? 0) + 8 };
+    // Zone labels sit just inside their line; one that would land under the one-click panel moves below it.
+    const LABEL_WIDTH = 240 * k; // generous: "Target 2,683.00 +$88.49 1.4 : 1"
+    const zoneLabelTop = (lineY: number, entryY: number) => {
+        const top = lineY + (lineY < entryY ? 16 * k : -16 * k);
+        const left = zoneLabelX.transform ? Number(zoneLabelX.left) - LABEL_WIDTH : Number(zoneLabelX.left);
+        return Math.round(panelBox && left < panelBox.right && top - 12 * k < panelBox.bottom ? panelBox.bottom + 14 * k : top);
+    };
+    return <div className="chart-position-overlay" ref={root}>
         <svg className="trade-label-leaders" width="100%" height="100%" aria-hidden="true">
             {zone && <g className="trade-zones">
                 {Number.isFinite(zone.tpY) && <rect className="trade-zone is-gain" x={zone.x0} y={clampY(Math.min(zone.entryY, zone.tpY))} width={Math.max(0, geometry.width - zone.x0)} height={Math.abs(clampY(zone.tpY) - clampY(zone.entryY))} />}
@@ -232,10 +253,10 @@ export function ChartPositionOverlay({ engine, order, orders, onSelect, onEdit, 
             </g>}
             {labels.filter(l => l.anchorY >= 0 && l.anchorY <= geometry.height).map(l => <path key={l.id} d={`M ${labelRight} ${Math.round(l.labelY)} L ${Math.round(geometry.width - 3)} ${Math.round(l.anchorY)} L ${Math.round(geometry.width)} ${Math.round(l.anchorY)}`} fill="none" stroke={l.id === 'break-even' ? BREAK_EVEN_COLOR : l.selected ? l.kind === 'entry' ? sideColor(l.members[0].order) : colors[l.kind] : '#87939f66'} strokeWidth="1"/>)}
         </svg>
-        {zone && Number.isFinite(zone.tpY) && zone.tpY > 8 && zone.tpY < geometry.height - 8 && <div className="trade-zone-label is-gain" style={{ ...zoneLabelX, top: Math.round(zone.tpY + (zone.tpY < zone.entryY ? 16 : -16)) }}>
+        {zone && Number.isFinite(zone.tpY) && zone.tpY > 8 && zone.tpY < geometry.height - 8 && <div className="trade-zone-label is-gain" style={{ ...zoneLabelX, top: zoneLabelTop(zone.tpY, zone.entryY) }}>
             <span>Target <b>{formatPrice(zone.o.tp, zone.o.symbol)}</b></span><strong>{money(zone.gain)}</strong>{Number.isFinite(zone.ratio) && <em title="Reward divided by risk">{zone.ratio.toFixed(1)} : 1</em>}
         </div>}
-        {zone && Number.isFinite(zone.slY) && zone.slY > 8 && zone.slY < geometry.height - 8 && <div className="trade-zone-label is-loss" style={{ ...zoneLabelX, top: Math.round(zone.slY + (zone.slY < zone.entryY ? 16 : -16)) }}>
+        {zone && Number.isFinite(zone.slY) && zone.slY > 8 && zone.slY < geometry.height - 8 && <div className="trade-zone-label is-loss" style={{ ...zoneLabelX, top: zoneLabelTop(zone.slY, zone.entryY) }}>
             <span>Stop <b>{formatPrice(zone.o.sl, zone.o.symbol)}</b></span><strong>{money(zone.loss)}</strong>
         </div>}
         {labels.map(label => {

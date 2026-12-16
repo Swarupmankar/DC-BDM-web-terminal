@@ -101,7 +101,7 @@ export function WorkspaceTools() {
           onClose={() => w.setSettingsOpen(false)}
         >
           <label className="preference-row density-preference"><span>Appearance</span><select aria-label="Appearance" value={theme} onChange={e=>setTheme(e.target.value as 'dark'|'light')}><option value="dark">Dark</option><option value="light">Light</option></select></label>
-          <label className="preference-row density-preference"><span>Interface size</span><select aria-label="Interface size" value={w.density} onChange={e=>w.setDensity(e.target.value as 'compact'|'comfortable')}><option value="compact">Compact</option><option value="comfortable">Comfortable</option></select></label>
+          <label className="preference-row density-preference"><span>Interface size</span><select aria-label="Interface size" value={w.density} onChange={e=>w.setDensity(e.target.value as 'compact'|'comfortable')}><option value="compact">Standard</option><option value="comfortable">Large</option></select></label>
           {[
             ["Chart grid", w.showGrid, w.setGrid],
             ["Bid and ask lines", chart.showBidAsk, chart.setShowBidAsk],

@@ -5,6 +5,7 @@ import type { ChartEngine } from './useChartEngine';
 import type { PriceTick } from '@/types/trading';
 import type { PriceAlert } from '@/store/useWorkspaceStore';
 import { useWorkspaceStore } from '@/store/useWorkspaceStore';
+import { useInterfaceScale } from '@/hooks/useInterfaceScale';
 import { useUIStore } from '@/store/useUIStore';
 import { usePracticeStore } from '@/store/usePracticeStore';
 import { composePendingOrder } from '@/lib/tradingWorkflow';
@@ -34,6 +35,7 @@ export function ChartPriceTools({ engine, symbol, quote, digits, alerts, showSpr
   const [menu, setMenu] = useState<number | null>(null);
   const hideTimer = useRef(0);
   const layer = useRef<SVGSVGElement>(null);
+  const k = useInterfaceScale();
   const over = useRef(false);
   const dragging = useRef<{ id: string; startY: number; startPrice: number; pointer: number } | null>(null);
   const lots = useUIStore(s => s.volumeInput);
@@ -128,7 +130,7 @@ export function ChartPriceTools({ engine, symbol, quote, digits, alerts, showSpr
       aria-label={`Order or alert at ${formatPrice(plusPrice, symbol)}`} aria-haspopup="menu" aria-expanded={menu !== null} title={`Order or alert at ${formatPrice(plusPrice, symbol)}`}
       onPointerEnter={() => { over.current = true; window.clearTimeout(hideTimer.current); }} onPointerLeave={() => { over.current = false; }}
       onClick={() => setMenu(menu === null ? plusY : null)}><Plus /></button>}
-    {menu !== null && plusPrice !== null && <div className="xt-price-menu" role="menu" style={{ top: Math.round(Math.min(height - 120, Math.max(4, menu + 14))), left: Math.max(8, width - 300) }}
+    {menu !== null && plusPrice !== null && <div className="xt-price-menu" role="menu" style={{ top: Math.round(Math.min(height - 120 * k, Math.max(4, menu + 14 * k))), left: Math.max(8, width - 300 * k) }}
       onPointerEnter={() => { over.current = true; }} onPointerLeave={() => { over.current = false; }}>
       {canPlace && options.map(([side, type]) => <button key={`${side}${type}`} type="button" role="menuitem" onClick={() => { composePendingOrder(symbol, side, type, plusPrice); setMenu(null); }}>
         <b className={side === 'BUY' ? 'is-up' : 'is-down'}>{side === 'BUY' ? 'Buy' : 'Sell'} {type.toLowerCase()}</b><span>{formatLots(Number(lots) || 0)} at {formatPrice(plusPrice, symbol)}</span>

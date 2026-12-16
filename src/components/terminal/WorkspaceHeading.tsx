@@ -41,7 +41,7 @@ export function WorkspaceHeading() {
           <p className="workspace-environment">{practice ? 'Practice · simulated funds' : `Environment: ${environment || 'connected'}`}</p>
           <button onClick={()=>openActivityView('positions')}><Rows3/>Open Positions view</button>
           <button onClick={()=>openActivityView('history')}><History/>Open History view</button>
-          <button onClick={()=>useWorkspaceStore.getState().setDensity(density==='compact'?'comfortable':'compact')}>{density==='compact'?'Use comfortable size':'Use compact size'}</button>
+          <button onClick={()=>useWorkspaceStore.getState().setDensity(density==='compact'?'comfortable':'compact')}>{density==='compact'?'Use large size':'Use standard size'}</button>
           <button onClick={() => setDetailsOpen(true)}><Info />{symbol} details</button>
           <button onClick={() => useWorkspaceStore.getState().setAlertOpen(true)}><Bell />Price alert</button>
           <button onClick={() => useWorkspaceStore.getState().resetLayout()}><RotateCcw />Reset panel sizes</button>

@@ -43,6 +43,7 @@ import { STUDY_INFO, type StudyKey } from '@/lib/indicators';
 import type { PracticeLevel } from '@/lib/practice';
 import type { PriceTick } from '@/types/trading';
 import { useChartEngine, CHART_FONT_SIZE, type ChartEngine } from './useChartEngine';
+import { useInterfaceScale } from '@/hooks/useInterfaceScale';
 import { IndicatorPanel } from './IndicatorPanel';
 import { useFavorite, useMarkets } from '@/components/xt/MarketsPanel';
 import { quoteSpread } from '@/lib/marketPresentation';
@@ -78,11 +79,12 @@ function useQuoteStale(quote: PriceTick | undefined, enabled: boolean) {
     }, [enabled]);
     return enabled && stale;
 }
-const LABEL_HEIGHT = axisLabelHeight(CHART_FONT_SIZE), CLOCK_HEIGHT = 16;
+// The chart's own text grows with the interface size (--k), like the rest of the page.
 // Bar-close countdown (feed time) in a chip on the price axis, just under the last price's label.
 // While the quote is stale it shows how long instead, in neutral grey.
-function ChartBarClock({ engine, seconds, timeframe, anchor, ask, tone, stale, quote }: {
+function ChartBarClock({ engine, seconds, timeframe, anchor, ask, tone, stale, quote, fontSize }: {
     engine: ChartEngine | null;
+    fontSize: number;
     seconds: number;
     timeframe: string;
     // Price whose axis label the chip sits under (the bid, or the last close), and the ask when shown.
@@ -94,6 +96,7 @@ function ChartBarClock({ engine, seconds, timeframe, anchor, ask, tone, stale, q
 }) {
     const [now, setNow] = useState<number | null>(null);
     const [box, setBox] = useState<{ top: number; width: number } | null>(null);
+    const LABEL_HEIGHT = axisLabelHeight(fontSize), CLOCK_HEIGHT = fontSize + 4;
     const place = useRef(() => { });
     place.current = () => {
         const y = engine?.alive() && anchor !== undefined ? engine.series.priceToCoordinate(anchor) : null;
@@ -130,6 +133,7 @@ export function TradingChart() {
     const markets = useMarkets(), toggleFavorite = useFavorite();
     const u = useUIStore(useShallow(s => ({activeSymbol:s.activeSymbol, pendingEntry:s.pendingEntry, orderMode:s.orderMode, pickingEntry:s.pickingEntry, setPickingEntry:s.setPickingEntry, activeTimeframe:s.activeTimeframe, chartType:s.chartType, isAuthenticated:s.isAuthenticated, setActiveTimeframe:s.setActiveTimeframe, setChartType:s.setChartType})));
     const w = useWorkspaceStore(useShallow(s => ({showGrid:s.showGrid, selectedTradeId:s.selectedTradeId, showTrades:s.showTrades, selectTrade:s.selectTrade, notify:s.notify, setAlertOpen:s.setAlertOpen, focusChart:s.focusChart, setFocus:s.setFocus, alerts:s.alerts})));
+    const fontSize = Math.round(CHART_FONT_SIZE * useInterfaceScale());
     const ticketLevels = useUIStore(useShallow(s => ({on: s.enableTPSL, sl: s.stopLoss, tp: s.takeProfit, side: s.selectedOrderSide})));
     const drawTool = useDrawings(s => s.tool);
     const oneTapClose = useOneClick('close');
@@ -189,6 +193,7 @@ export function TradingChart() {
         quote, showBidAsk, quoteStale,
         onHover: setHover, onLatest: setLatestCandle, onPick: pick,
     });
+    useEffect(() => { if (engine?.alive()) engine.chart.applyOptions({ layout: { fontSize } }); }, [engine, fontSize]);
     useEffect(() => {
         if (preview || !engine?.alive()) return;
         const loadOlder = (range: import('lightweight-charts').LogicalRange | null) => {
@@ -307,7 +312,7 @@ export function TradingChart() {
    <ChartDrawings engine={engine} symbol={symbol} digits={meta.digits ?? 5}/>
    <ChartPositionOverlay engine={engine} order={selected} orders={positions} onSelect={w.selectTrade} visible={w.showTrades} extraLines={extraLines} onEdit={editSelected} onExit={exitTrade} onReview={(view,level,price)=>openTradeManagement(view,'edit',true,level==='entry'?shiftPendingEntry(view.openPrice,price,view,meta.digits):{[level]:price},level)} connected={connected}/>
    {pickedPrice !== null && <ChartPendingEntry engine={engine} price={pickedPrice} symbol={symbol} onChange={changeDraftPrice} onCancel={clearPick}/>}
-   {showCountdown && <ChartBarClock engine={engine} seconds={TIMEFRAMES[tf]} timeframe={tf} anchor={quoteLines ? quote.bid : latestCandle?.close} ask={quoteLines ? quote.ask : undefined} tone={quoteLines ? 'bid' : u.chartType === 'candles' && latestCandle && latestCandle.close < latestCandle.open ? 'down' : 'up'} stale={quoteStale} quote={quote}/>}
+   {showCountdown && <ChartBarClock engine={engine} seconds={TIMEFRAMES[tf]} timeframe={tf} anchor={quoteLines ? quote.bid : latestCandle?.close} ask={quoteLines ? quote.ask : undefined} tone={quoteLines ? 'bid' : u.chartType === 'candles' && latestCandle && latestCandle.close < latestCandle.open ? 'down' : 'up'} stale={quoteStale} quote={quote} fontSize={fontSize}/>}
    <div className="chart-navigation"><button aria-label="Zoom in chart" title="Zoom in" onClick={() => engine?.zoom(0.8)}><Plus /></button><button aria-label="Zoom out chart" title="Zoom out" onClick={() => engine?.zoom(1.25)}><Minus /></button><button aria-label="Fit chart" title="Fit history" onClick={() => { engine?.chart.timeScale().fitContent(); engine?.resetScale(); }}><LocateFixed /></button><button aria-label="Return to latest price" title="Return to latest price" onClick={() => engine?.latest()}><ArrowRight /></button></div>
    {loadingHistory && <ChartLoading symbol={symbol} timeframe={tf}/>}
    {!loadingHistory && (historyFailed || missing) && !latestCandle && <div className="chart-message"><strong>{historyFailed ? 'Price history unavailable' : 'No history for this instrument'}</strong><button className="button button-outline" onClick={historical.refresh}>Retry chart</button></div>}
