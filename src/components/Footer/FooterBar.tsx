@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { usePriceStore } from "@/store/usePriceStore";
-import { DEVELOPMENT_FEED, PREVIEW_FEED } from "@/lib/market";
+import { DEVELOPMENT_FEED } from "@/lib/market";
 import { QUOTE_STALE_MS } from "@/lib/freshness";
 import { usePracticeStore } from "@/store/usePracticeStore";
 export function FooterBar() {
@@ -27,9 +27,7 @@ export function FeedStatus() {
           className={`status-dot ${(practice || connection === "connected" && !stale) ? "connected" : ""}`}
         />
         <span>
-          {practice ? "Practice · simulated prices" : PREVIEW_FEED
-            ? "Preview"
-            : connection === "connected"
+          {practice ? "Practice · simulated prices" : connection === "connected"
               ? stale
                 ? "Waiting for quotes"
                 : DEVELOPMENT_FEED

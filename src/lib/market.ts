@@ -121,8 +121,8 @@ export const TIMEFRAMES: Record<string, number> = {
   "1W": 604800,
   "1M": 2592000,
 };
-// Preview data is used only without a configured feed or an authenticated account.
-export const PREVIEW_FEED = !process.env.NEXT_PUBLIC_PRICEFEED_URL;
+// Without a configured feed there are no connected prices and no execution.
+export const NO_PRICE_FEED = !process.env.NEXT_PUBLIC_PRICEFEED_URL;
 export const CLIENT_PORTAL =
   process.env.NEXT_PUBLIC_CLIENT_PORTAL_URL || "http://localhost:5191";
 export const errorMessage = (error: unknown, fallback: string) => {

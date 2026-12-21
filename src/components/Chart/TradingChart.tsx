@@ -15,7 +15,7 @@ import { previewCandles, formatCountdown, isChartQuoteStale, staleLabel, axisLab
 import { serverNow } from '@/lib/serverClock';
 import { quoteAge } from '@/lib/freshness';
 import { useExecutableQuote } from '@/hooks/useExecutableQuote';
-import { SAMPLE_QUOTES, PREVIEW_FEED, DEVELOPMENT_FEED, TIMEFRAMES } from '@/lib/market';
+import { SAMPLE_QUOTES, DEVELOPMENT_FEED, TIMEFRAMES } from '@/lib/market';
 import { candleStart, candleEnd, FEED_TIMEFRAMES } from '@/lib/chartTime';
 import { useChartHistory } from './useChartHistory';
 import { useAccountStore } from '@/store/useAccountStore';
@@ -142,13 +142,13 @@ export function TradingChart() {
     const practice = usePracticeStore(s => s.mode === 'practice'), paper = usePracticeStore(s => s.account.orders);
     const { studies, update, showBidAsk, showCountdown } = useChartSettings();
     const [theme] = useTheme();
-    const symbol = u.activeSymbol, tf = u.activeTimeframe, meta = instrument(symbol), preview = practice || PREVIEW_FEED;
+    const symbol = u.activeSymbol, tf = u.activeTimeframe, meta = instrument(symbol), preview = practice;
     useEffect(() => { if (preview)
         return; subscribeSymbol(symbol); return () => unsubscribeSymbol(symbol); }, [preview, symbol]);
     // The price this account trades at, as on the order ticket: the heading, bid/ask lines and countdown follow it.
     const quote = useExecutableQuote(symbol);
-    const source: CandleSource = practice ? 'practice' : preview ? 'preview' : 'connected';
-    const quoteStale = useQuoteStale(quote, source !== 'preview');
+    const source: CandleSource = practice ? 'practice' : 'connected';
+    const quoteStale = useQuoteStale(quote, true);
     const host = useRef<HTMLDivElement>(null), rsiHost = useRef<HTMLDivElement>(null);
     const [latestCandle, setLatestCandle] = useState<Candle | undefined>(), [indicatorOpen, setIndicatorOpen] = useState(false);
     useEffect(() => { setLatestCandle(undefined); setHover(undefined); }, [symbol,tf,practice,setHover]);

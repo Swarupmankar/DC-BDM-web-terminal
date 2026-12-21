@@ -13,7 +13,6 @@ import { tradingToken } from "@/store/useAccountStore";
 import { useWorkspaceStore } from "@/store/useWorkspaceStore";
 import { useOrderFlow } from '@/store/useOrderFlow';
 import { create } from "zustand";
-import { liveSocketBase } from "@/lib/liveSocketBase";
 
 export type MobileNotificationEvent =
   | 'ORDER_FILLED'
@@ -138,16 +137,14 @@ export const mobileSocketService = new MobileSocketService(
   },
 );
 
-const BACKEND_URL = liveSocketBase(process.env.NEXT_PUBLIC_BACKEND_URL);
-
 // True while the live-positions socket is delivering pushes; the HTTP poll then slows to a fallback (NB-06).
 // shortcut: a socket that stays open but stops pushing keeps this true; the 30 s poll still refreshes.
 export const useLivePositions = create<{ live: boolean }>(() => ({ live: false }));
 
 // Live P&L, equity and margin: the backend pushes GET /v1/users/order/live-positions, marked to
-// market, straight into the cache every panel already reads. An entry exists only while subscribed.
+// market (proxied by the rewrite in next.config.mjs), straight into the cache every panel already reads. An entry exists only while subscribed.
 export const livePositionsSocketService = new MobileSocketService(
-  () => wsUrl(BACKEND_URL, "/ws/live-positions"),
+  () => wsUrl(window.location.origin, "/ws/live-positions"),
   (payload) => {
     if (payload?.type !== "live_positions" || !payload.data) return;
     store.dispatch(tradingApi.util.updateQueryData("getOpenOrders", undefined, () => normalizeOrderlist(payload.data)));

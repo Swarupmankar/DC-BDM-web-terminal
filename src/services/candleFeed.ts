@@ -4,11 +4,11 @@ import { usePriceStore } from "@/store/usePriceStore";
 import { clockOffsetMs } from "@/lib/serverClock";
 import { feedTimeMs } from "@/lib/chart";
 
-export type CandleSource = "practice" | "connected" | "preview";
+export type CandleSource = "practice" | "connected";
 
 // Every tick for one symbol, unbatched, as (bid, feed time in ms). Connected prices come from
 // the socket's raw listener rather than the store, because the store keeps only the latest tick
-// per frame and would lose intrabar highs and lows. The preview workspace has no feed.
+// per frame and would lose intrabar highs and lows.
 export function subscribeCandleTicks(
   symbol: string,
   source: CandleSource,

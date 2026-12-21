@@ -6,7 +6,7 @@ import Long from "long";
 import { pricefeed } from "./pricefeed/pricefeed.pb";
 import { usePriceStore, type RawTick } from "@/store/usePriceStore";
 import { tradingToken } from "@/store/useAccountStore";
-import { PREVIEW_FEED } from "@/lib/market";
+import { NO_PRICE_FEED } from "@/lib/market";
 import { parseFeedTime } from "@/lib/serverClock";
 import { useSessionServices } from "@/store/useSessionServices";
 import { fromScaled } from "@/lib/contracts";
@@ -147,7 +147,7 @@ const onOnline = () => {
 const onVisible = () => document.visibilityState === "visible" && subscribe([...subscriptions.keys()]);
 
 export const initPriceSocket = () => {
-  if (PREVIEW_FEED) return;
+  if (NO_PRICE_FEED) return;
   window.addEventListener("online", onOnline);
   document.addEventListener("visibilitychange", onVisible);
   open();

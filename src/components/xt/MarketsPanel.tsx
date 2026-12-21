@@ -8,7 +8,7 @@ import { usePriceStore } from '@/store/usePriceStore';
 import { useAccountStore } from '@/store/useAccountStore';
 import { useGetWatchlistQuery, useGetAllStocksQuery, useToggleFavoriteWatchlistMutation, useAddStockWatchlistMutation, useDeleteStockWatchlistMutation } from '@/store/api/tradingApi';
 import { subscribeSymbol, unsubscribeSymbol } from '@/services/priceSocket';
-import { INSTRUMENTS, SAMPLE_QUOTES, PREVIEW_FEED, errorMessage } from '@/lib/market';
+import { INSTRUMENTS, NO_PRICE_FEED, errorMessage } from '@/lib/market';
 import { enrichWatchlist, filterWatchlist, plainName } from '@/lib/watchlistView';
 import { viewInstrument } from '@/lib/tradingWorkflow';
 import { useMarketDisplay } from '@/hooks/useMarketDisplay';
@@ -123,7 +123,7 @@ function MarketRow({ item, selected, preview, action }: { item: SymbolItem; sele
   const practice = usePracticeStore(s => s.mode === 'practice');
   const practiceTick = usePracticeStore(s => s.quotes[item.symbol]);
   const live = usePriceStore(s => s.prices[item.symbol]);
-  const tick = practice ? practiceTick : preview ? SAMPLE_QUOTES[item.symbol] : live;
+  const tick = practice ? practiceTick : live;
   const change = tick?.change24h == null ? undefined : Math.round(tick.change24h * 100) / 100 || 0;
   const hasChange = change != null && Number.isFinite(change);
   const name = plainName(item.symbol, item.name);
@@ -194,7 +194,7 @@ export function MarketsPanel() {
   const [search, setSearch] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const preview = practice || PREVIEW_FEED;
+  const preview = practice || NO_PRICE_FEED;
   const searching = !!search.trim();
   const browsing = searching || scope === 'all';
   useEffect(() => { if (reveal) { setScope('list'); setSearch(''); } }, [reveal]);

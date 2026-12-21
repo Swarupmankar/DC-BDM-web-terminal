@@ -82,7 +82,7 @@ The integration is aligned with the XpertTrader React Native source (`paper-trad
 - In Connected mode, chart history comes from the authenticated account’s price-feed `/history` endpoint. Bid/ask tuples use the same 11 periods and New York 17:00 trading-day calendar as the mobile app. Older candles load in 500-bar pages up to 20,000 bars; reconnects recover the newest 100. Empty history can build from live ticks; failures remain visible.
 - No financial transactions were performed. Sign-in happens only in the client portal; the terminal's proxy does not forward the trading-password login route.
 - Connected-account execution is controlled at runtime by `TRADING_MODE` (or the legacy `TRADING_ENABLED`) and enforced by the server proxy before forwarding; `close-only` still allows closing and cancelling. Keep it `halted` until the FIX deployment and staging acceptance are complete.
-- When no streaming URL is configured, clearly labelled illustrative preview data is used, without execution.
+- When no streaming URL is configured, connected mode shows no prices and allows no execution; it never generates sample quotes or candles.
 - Browser-local alerts are stored on this device and work only while the terminal is open and quotes arrive. They are not server notifications.
 
 ## Environment
@@ -91,7 +91,7 @@ Copy `.env.example` to `.env.local` and configure. Operational detail (kill swit
 
 | Variable | Visibility | Purpose |
 | --- | --- | --- |
-| BACKEND_URL | server only | Backend origin (required; no built-in fallback). Must be https outside development. |
+| BACKEND_URL | server only | Backend origin (required; no built-in fallback). Must be https outside development. Also read at build time to proxy the same-origin `/ws/live-positions` socket (live P&L, equity, margin), so changing it needs a rebuild; without that socket positions refresh every 5 s. Never sent to the browser. |
 | BACKEND_ALLOWED_HOSTS | server only | Optional allowlist of backend hosts. |
 | DEPLOY_ENV | server only | `production`, `staging` or `development`. Unset is production in a production build and development under `next dev`. Non-production shows an environment badge. |
 | TRADING_MODE | server only | Runtime kill switch: `enabled`, `close-only` or `halted`. Falls back to `TRADING_ENABLED`. |
@@ -101,7 +101,6 @@ Copy `.env.example` to `.env.local` and configure. Operational detail (kill swit
 | NEXT_PUBLIC_PRICEFEED_URL | public | Default approved feed origin. The active account’s authenticated `priceFeedUrl` selects its history and `/ws/prices` connections. A `mock-ws` URL never allows connected execution. |
 | TRADING_SERVICE_ALLOWED_ORIGINS | server only | Additional exact HTTPS origins approved for other brokers’ engines and feeds, comma-separated. Both services must be supplied by the authenticated backend; browser URLs and global route fallbacks are rejected. |
 | NEXT_PUBLIC_CLIENT_PORTAL_URL | public | Funding, profile and portal destination. |
-| NEXT_PUBLIC_BACKEND_URL | public | The same backend as `BACKEND_URL`, for the `/ws/live-positions` socket (live P&L, equity, margin). https only; otherwise the socket stays off and positions refresh every 5 s. |
 
 Never put credentials or API secrets in NEXT_PUBLIC variables. The terminal polls `/api/trading/status` every 30 s and on focus; connected execution fails closed if it can't be read. Changing `TRADING_MODE` or `HALTED_SYMBOLS` takes effect without a rebuild once the server process picks up the new environment.
 

@@ -1,7 +1,7 @@
 "use client";
 import { useSessionServices } from "@/store/useSessionServices";
 import { useEffect } from "react";
-import { DEVELOPMENT_FEED, PREVIEW_FEED } from "@/lib/market";
+import { DEVELOPMENT_FEED, NO_PRICE_FEED } from "@/lib/market";
 import { usePracticeStore } from "@/store/usePracticeStore";
 import { useTradingStatus } from "@/store/useTradingStatus";
 import { useUIStore } from "@/store/useUIStore";
@@ -30,14 +30,14 @@ export function useExecutionPolicy(): ExecutionPolicy {
   if (practice) return { practice, canPlace: true, canManage: true, canPlaceSymbol: () => true };
   const mode = statusError ? undefined : status?.mode;
   const reason = !authenticated ? "Connect a trading account to trade."
-    : PREVIEW_FEED || DEVELOPMENT_FEED ? "Trading is unavailable on the development price feed."
+    : NO_PRICE_FEED || DEVELOPMENT_FEED ? "Trading is unavailable on the development price feed."
     : !binding ? bindingError || "Connecting this account’s trading server…"
     : statusError ? "Trading status is unavailable. Orders are paused until it's confirmed."
     : !mode ? "Checking trading availability…"
     : mode === "halted" ? "Trading is temporarily unavailable. Your account remains accessible."
     : mode === "close-only" ? "Close-only mode: you can close or reduce positions; new orders are paused."
     : undefined;
-  const base = authenticated && !!binding && !PREVIEW_FEED && !DEVELOPMENT_FEED && !!mode;
+  const base = authenticated && !!binding && !NO_PRICE_FEED && !DEVELOPMENT_FEED && !!mode;
   const canPlace = base && mode === "enabled";
   const halted = new Set(status?.haltedSymbols ?? []);
   return {

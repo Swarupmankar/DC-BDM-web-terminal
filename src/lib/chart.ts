@@ -56,7 +56,7 @@ export function normalizeCandles(response: unknown): Candle[] {
   }
   return [...byTime.values()].sort((a, b) => a.time - b.time);
 }
-// Deterministic illustrative data is restricted to the clearly-labelled preview workspace.
+// Simulated practice history only; connected charts use the backend's candles.
 // `now` (ms) should be feed time, so preview bars line up with live practice ticks.
 export function previewCandles(
   base: number,

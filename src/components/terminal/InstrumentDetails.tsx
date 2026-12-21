@@ -11,7 +11,6 @@ import { subscribeSymbol, unsubscribeSymbol } from '@/services/priceSocket';
 import { composeOrder, viewInstrument } from '@/lib/tradingWorkflow';
 import { isQuoteExecutable } from '@/lib/freshness';
 import { quoteSpread } from '@/lib/marketPresentation';
-import { PREVIEW_FEED } from '@/lib/market';
 import { PRACTICE_VOLUME } from '@/lib/volume';
 import { InstrumentIcon } from './InstrumentIcon';
 
@@ -32,7 +31,7 @@ export function InstrumentDetails({ onNavigate }: { onNavigate?: () => void } = 
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    if (practice || PREVIEW_FEED) return;
+    if (practice) return;
     subscribeSymbol(symbol);
     return () => unsubscribeSymbol(symbol);
   }, [practice, symbol]);
@@ -46,7 +45,7 @@ export function InstrumentDetails({ onNavigate }: { onNavigate?: () => void } = 
       <button className="sell" aria-label={`Sell ${symbol}, open order ticket`} onClick={() => trade('SELL')}><span>Sell · Bid</span><strong>{formatPrice(quote?.bid, symbol)}</strong></button>
       <button className="buy" aria-label={`Buy ${symbol}, open order ticket`} onClick={() => trade('BUY')}><span>Buy · Ask</span><strong>{formatPrice(quote?.ask, symbol)}</strong></button>
     </div>
-    <div className="instrument-feed"><span className={`status-dot ${fresh ? 'connected' : ''}`} />{practice ? 'Simulated quotes' : PREVIEW_FEED ? 'Illustrative quotes' : fresh ? 'Live quotes' : 'Waiting for fresh quotes'}</div>
+    <div className="instrument-feed"><span className={`status-dot ${fresh ? 'connected' : ''}`} />{practice ? 'Simulated quotes' : fresh ? 'Live quotes' : 'Waiting for fresh quotes'}</div>
     <dl className="instrument-specification">
       <div><dt>Spread <small>Ask − Bid</small></dt><dd>{formatPrice(quoteSpread(quote), symbol)}</dd></div>
       <div><dt>Contract size</dt><dd>{metadata?.contractSize?.toLocaleString() ?? '—'}</dd></div>

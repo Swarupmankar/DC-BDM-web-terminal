@@ -8,7 +8,7 @@ import { viewInstrument } from '@/lib/tradingWorkflow';
 import { useExecutableQuote } from '@/hooks/useExecutableQuote';
 import { useMarketDisplay } from '@/hooks/useMarketDisplay';
 import { subscribeSymbol, unsubscribeSymbol } from '@/services/priceSocket';
-import { PREVIEW_FEED } from '@/lib/market';
+import { NO_PRICE_FEED } from '@/lib/market';
 
 function TabPrice({ symbol }: { symbol: string }) {
   const quote = useExecutableQuote(symbol);
@@ -23,7 +23,7 @@ export function InstrumentTabs() {
   const practice = usePracticeStore(s => s.mode === 'practice');
   const key = symbols.join(',');
   useEffect(() => {
-    if (practice || PREVIEW_FEED) return;
+    if (practice || NO_PRICE_FEED) return;
     const list = key.split(',').filter(Boolean);
     list.forEach(subscribeSymbol);
     return () => list.forEach(unsubscribeSymbol);

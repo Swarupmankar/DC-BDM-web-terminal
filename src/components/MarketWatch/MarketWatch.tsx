@@ -28,7 +28,7 @@ import {
   useDeleteStockWatchlistMutation,
 } from "@/store/api/tradingApi";
 import { subscribeSymbol, unsubscribeSymbol } from "@/services/priceSocket";
-import { INSTRUMENTS, SAMPLE_QUOTES, PREVIEW_FEED, errorMessage } from "@/lib/market";
+import { INSTRUMENTS, errorMessage } from "@/lib/market";
 import { InstrumentIcon } from "@/components/terminal/InstrumentIcon";
 import { plainName, isPopular } from "@/lib/watchlistView";
 import { QUOTE_STALE_MS } from "@/lib/freshness";
@@ -40,7 +40,6 @@ function extract(data: unknown): SymbolItem[] {
 }
 function MarketRow({
   item,
-  preview,
   selected,
   onSelect,
   onFavorite,
@@ -52,7 +51,6 @@ function MarketRow({
   fullPage = false,
 }: {
   item: SymbolItem;
-  preview: boolean;
   selected: boolean;
   onSelect: () => void;
   onFavorite: () => void;
@@ -67,7 +65,7 @@ function MarketRow({
   const live = usePriceStore((s) => s.prices[item.symbol]);
   const practice=usePracticeStore(s=>s.mode === "practice");
   const demoTick=usePracticeStore(s=>s.quotes[item.symbol]);
-  const tick = practice ? demoTick : preview ? SAMPLE_QUOTES[item.symbol] : live;
+  const tick = practice ? demoTick : live;
   if (fullPage) return <tr className={selected ? 'selected' : ''}>
     <td><button className={`row-action favorite ${item.isFavorite ? 'is-favorite' : ''}`}
       aria-label={`${item.isFavorite ? 'Unfavorite' : 'Favorite'} ${item.symbol}`}
@@ -163,7 +161,7 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
   });
   const [add, { isLoading: adding }] = useAddStockWatchlistMutation();
   const [toggle] = useToggleFavoriteWatchlistMutation();
-  const preview = practice || PREVIEW_FEED;
+  const preview = practice;
   const connection = usePriceStore((s) => s.connection);
   // Re-evaluated every 5s so a silent feed turns the dot off; the boolean selector avoids a render per tick.
   const [, setClock] = useState(0);
@@ -296,7 +294,7 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
             ? "Explore instruments"
             : "Instrument"}
         </span>
-        <span>{preview ? practice ? "Practice quotes" : "Illustrative quotes" : "Bid / Ask"}</span>
+        <span>{practice ? "Practice quotes" : "Bid / Ask"}</span>
       </div>}
       {current.isError && items.length > 0 && <button className="watchlist-retry" onClick={()=>current.refetch()}>Refresh failed. Tap to retry.</button>}
       <div className="market-list" ref={listRef}>
@@ -320,7 +318,6 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
               saved={picker && savedItems.has(item.symbol.trim().toUpperCase())}
               revealed={!picker && reveal?.symbol===item.symbol}
               fullPage={fullPage}
-              preview={preview}
               selected={u.activeSymbol === item.symbol}
               onSelect={() => {
                 if (fullPage) inspectInstrument(item.symbol);
@@ -394,8 +391,8 @@ export function MarketWatch({picker=false, fullPage=false, active=true}: {picker
       <div className="markets-bottom">
         <div className="preview-label">
           <span className={`status-dot ${feedLive ? "connected" : ""}`} />
-          {preview
-            ? practice ? "Practice · simulated prices" : "Preview · illustrative prices"
+          {practice
+            ? "Practice · simulated prices"
             : feedLive ? "Prices are live" : connection === "connecting" ? "Reconnecting to prices…" : "Prices paused"}
         </div>
         <div className="market-star-hint">

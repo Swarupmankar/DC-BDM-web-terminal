@@ -6,7 +6,7 @@ Server-side behavior of the web terminal: configuration, the trading kill switch
 
 | Variable | Scope | Default | Purpose |
 | --- | --- | --- | --- |
-| `BACKEND_URL` | server | none (required) | Backend origin. If missing or invalid, every `/api/trading/*` call returns 503 "The trading service is not configured.", trading reports `halted`, and one config error is logged. Must be `https` unless `DEPLOY_ENV=development`. Credentials in the URL are rejected. |
+| `BACKEND_URL` | server | none (required) | Backend origin. If missing or invalid, every `/api/trading/*` call returns 503 "The trading service is not configured.", trading reports `halted`, and one config error is logged. Must be `https` unless `DEPLOY_ENV=development`. Credentials in the URL are rejected. Also read at build time to proxy the same-origin `/ws/live-positions` socket (live P&L, equity, margin), so changing it needs a rebuild; without that socket positions refresh every 5 s. Never sent to the browser. |
 | `BACKEND_ALLOWED_HOSTS` | server | empty (any) | Comma-separated hostnames `BACKEND_URL` may use. Guards against a mistyped or tampered URL. |
 | `DEPLOY_ENV` | server | `development` | `production`, `staging` or `development`. An unrecognised value is treated as `production`. **Set `DEPLOY_ENV=production` on live deployments.** A warning is logged if `NODE_ENV=production` and it is unset. |
 | `TRADING_MODE` | server, runtime | unset | `enabled`, `close-only` or `halted` (see Kill switch). |
@@ -15,7 +15,6 @@ Server-side behavior of the web terminal: configuration, the trading kill switch
 | `GIT_COMMIT_SHA` | server + build | `VERCEL_GIT_COMMIT_SHA`, then `dev` | Reported as `version`; also used as Next.js `deploymentId`. |
 | `NEXT_PUBLIC_WS_URL` | public, build time | none | Market-data feed. Its origin is added to CSP `connect-src`. A URL containing `mock-ws` is the development feed. |
 | `NEXT_PUBLIC_CLIENT_PORTAL_URL` | public, build time | `https://my.movementmarkets.com` | The client portal (user panel). Visitors without a session are sent to `<this>/accounts`; links for deposits and account management point here. |
-| `NEXT_PUBLIC_BACKEND_URL` | public, build time | none | The same backend as `BACKEND_URL`, for the `/ws/live-positions` socket (live P&L, equity, margin). https only; when unset or not https the socket stays off and positions refresh every 5 s (30 s while the socket is live). Also added to the CSP `connect-src`. |
 
 ## Deploying on Vercel
 
@@ -33,7 +32,7 @@ Server-side behavior of the web terminal: configuration, the trading kill switch
 | `TRADING_MODE` | `halted` until go-live, then `enabled` |
 | `HALTED_SYMBOLS` | empty, or symbols to pause |
 
-`GIT_COMMIT_SHA` is not needed: Vercel provides `VERCEL_GIT_COMMIT_SHA`. `NEXT_PUBLIC_*` values are inlined at build time, so changing one needs a **redeploy**; the server-only values above apply on the next request after Vercel restarts the functions (saving them in the dashboard and redeploying the current build is enough).
+`GIT_COMMIT_SHA` is not needed: Vercel provides `VERCEL_GIT_COMMIT_SHA`. `NEXT_PUBLIC_*` values are inlined at build time, and `BACKEND_URL` is also read then for the live-positions socket, so changing one needs a **redeploy**; the other server-only values above apply on the next request after Vercel restarts the functions (saving them in the dashboard and redeploying the current build is enough).
 
 **The other two services** must agree with this one:
 
